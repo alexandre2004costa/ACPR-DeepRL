@@ -1,0 +1,70 @@
+import os
+import random
+import numpy as np
+import matplotlib.pyplot as plt
+from PIL import Image
+from sklearn.metrics import classification_report, roc_auc_score, confusion_matrix, ConfusionMatrixDisplay
+import torch
+import torch.nn as nn
+from torch.utils.data import Dataset, DataLoader
+from torchvision import transforms
+from torch.optim import Adam
+
+REAL_DIR        = "../data/wiki"              
+FAKE_DIR_SD15   = "../data/text2img"
+FAKE_DIR_INPAINT= "../data/inpainting"
+FAKE_DIR_INSIGHT= "../data/insight"
+
+
+def collect_image_paths(folder, label, max_samples=None):
+    """Return list of (filepath, label) tuples from a folder and its subfolders."""
+    extensions = {".jpg", ".jpeg", ".png", ".webp"}
+    paths = []
+    for root, _, files in os.walk(folder):
+        for f in files:
+            if os.path.splitext(f)[1].lower() in extensions:
+                paths.append(os.path.join(root, f))
+    if max_samples:
+        paths = random.sample(paths, min(max_samples, len(paths)))
+    return [(p, label) for p in paths]
+
+def build_sample(SAMPLES_PER_CLASS=1000, TEST_SPLIT=0.15, VAL_SPLIT=0.15):
+    real_samples = collect_image_paths(REAL_DIR, label=0, max_samples=SAMPLES_PER_CLASS)
+    # Distribute fake quota equally across the 3 generators
+    per_gen = SAMPLES_PER_CLASS // 3
+    fake_samples = (
+        collect_image_paths(FAKE_DIR_SD15,    label=1, max_samples=per_gen) +
+        collect_image_paths(FAKE_DIR_INPAINT, label=1, max_samples=per_gen) +
+        collect_image_paths(FAKE_DIR_INSIGHT, label=1, max_samples=per_gen)
+    )
+
+    all_samples = real_samples + fake_samples
+    random.shuffle(all_samples)
+
+    n = len(all_samples)
+    n_test = int(n * TEST_SPLIT)
+    n_val  = int(n * VAL_SPLIT)
+    n_train = n - n_test - n_val
+
+    train_samples = all_samples[:n_train]
+    val_samples   = all_samples[n_train:n_train + n_val]
+    test_samples  = all_samples[n_train + n_val:]
+
+    print(f"Dataset split → Train: {len(train_samples)} | Val: {len(val_samples)} | Test: {len(test_samples)}")
+    return train_samples, val_samples, test_samples
+
+
+class DeepFakeDataset(Dataset):
+    def __init__(self, samples, transform=None):
+        self.samples = samples      # list of (path, label)
+        self.transform = transform
+
+    def __len__(self):
+        return len(self.samples)
+
+    def __getitem__(self, idx):
+        path, label = self.samples[idx]
+        img = Image.open(path).convert("RGB")
+        if self.transform:
+            img = self.transform(img)
+        return img, torch.tensor(label, dtype=torch.float32)
