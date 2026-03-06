@@ -1,11 +1,23 @@
-# MLP First try:
+# MLP
 
-![cm](../outputs/mlp_confusion_matrix_1st.png)
+## First try:
 
-![tc](../outputs/mlp_training_curves_1st.png)
+![cm](../results/mlp_confusion_matrix_1st.png)
 
-# CNN First try:
+![tc](../results/mlp_training_curves_1st.png)
 
-![cm](../outputs/cnn_confusion_matrix_1st.png)
+# CNN
 
-![tc](../outputs/cnn_training_curves_1st.png)
+## First try:
+
+![cm](../results/cnn_confusion_matrix_1st.png)
+
+![tc](../results/cnn_training_curves_1st.png)
+
+## Second try:
+
+Added variations to images (flipping, lighting and rotations) 
+
+![cm](../results/cnn_confusion_matrix_2nd.png)
+
+![tc](../results/cnn_training_curves_2nd.png)
