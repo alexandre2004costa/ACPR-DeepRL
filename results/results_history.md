@@ -21,3 +21,11 @@ Added variations to images (flipping, lighting and rotations)
 ![cm](../results/cnn_confusion_matrix_2nd.png)
 
 ![tc](../results/cnn_training_curves_2nd.png)
+
+## Third try:
+
+Changed to resnet, with IMAGENET1K_V1 weights. Increased the number of samples
+
+![cm](../results/cnn_confusion_matrix_3rd.png)
+
+![tc](../results/cnn_training_curves_3rd.png)
