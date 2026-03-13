@@ -29,3 +29,11 @@ Changed to resnet, with IMAGENET1K_V1 weights. Increased the number of samples
 ![cm](../results/cnn_confusion_matrix_3rd.png)
 
 ![tc](../results/cnn_training_curves_3rd.png)
+
+## Fourth try:
+
+Added appropriate transform and changed image size.
+
+![cm](../results/cnn_confusion_matrix_4th.png)
+
+![tc](../results/cnn_training_curves_4th.png)
