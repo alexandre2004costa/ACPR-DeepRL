@@ -54,6 +54,23 @@ def build_sample(SAMPLES_PER_CLASS=1000, TEST_SPLIT=0.15, VAL_SPLIT=0.15):
     return train_samples, val_samples, test_samples
 
 
+def build_real_sample(SAMPLES_PER_CLASS=1000, TEST_SPLIT=0.15, VAL_SPLIT=0.15):
+    """Build train/val/test split using only real images from REAL_DIR."""
+    real_samples = collect_image_paths(REAL_DIR, label=0, max_samples=SAMPLES_PER_CLASS)
+    random.shuffle(real_samples)
+
+    n = len(real_samples)
+    n_test  = int(n * TEST_SPLIT)
+    n_val   = int(n * VAL_SPLIT)
+    n_train = n - n_test - n_val
+
+    train_samples = real_samples[:n_train]
+    val_samples   = real_samples[n_train:n_train + n_val]
+    test_samples  = real_samples[n_train + n_val:]
+
+    print(f"Real-only split → Train: {len(train_samples)} | Val: {len(val_samples)} | Test: {len(test_samples)}")
+    return train_samples, val_samples, test_samples
+
 class DeepFakeDataset(Dataset):
     def __init__(self, samples, transform=None):
         self.samples = samples      # list of (path, label)
@@ -68,3 +85,27 @@ class DeepFakeDataset(Dataset):
         if self.transform:
             img = self.transform(img)
         return img, torch.tensor(label, dtype=torch.float32)
+    
+
+class ImageDataset(Dataset):
+    def __init__(self, samples, transform=None):
+        self.samples = samples
+        self.transform = transform
+
+    def __getitem__(self, idx):
+        path, label = self.samples[idx]
+        image = Image.open(path).convert("RGB")
+        if self.transform:
+            image = self.transform(image)
+        return image, label  # ← returns label
+
+# After (GAN — no label needed)
+    def __getitem__(self, idx):
+        path, _ = self.samples[idx]  # ← ignore label
+        image = Image.open(path).convert("RGB")
+        if self.transform:
+            image = self.transform(image)
+        return image  # ← only image
+    
+    def __len__(self):                          # ← add this
+        return len(self.samples)
