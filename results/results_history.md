@@ -37,3 +37,11 @@ Added appropriate transform and changed image size.
 ![cm](../results/cnn_confusion_matrix_4th.png)
 
 ![tc](../results/cnn_training_curves_4th.png)
+
+## Fifth try:
+
+Went from CrossEntropyLoss to BCEWithLogitsLoss and switched from resnet18 to regnet.
+
+![cm](../results/cnn_confusion_matrix_5th.png)
+
+![tc](../results/cnn_training_curves_5th.png)
