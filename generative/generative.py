@@ -1,9 +1,9 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-# In[13]:
+# In[23]:
 
-
+import torch
 import os
 import sys
 
@@ -23,7 +23,7 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print(f"Using device: {device}")
 
 
-# In[14]:
+# In[24]:
 
 
 sys.path.append(os.path.abspath('..'))
@@ -35,7 +35,7 @@ from torch.utils.data import DataLoader
 
 # --- Config ---
 IMAGE_SIZE = 128
-BATCH_SIZE = 32
+BATCH_SIZE = 256
 LATENT_DIM = 100
 EPOCHS = 50
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
@@ -48,18 +48,18 @@ transform = transforms.Compose([
     transforms.Normalize([0.5]*3, [0.5]*3)
 ])
 
-train_samples, val_samples, test_samples = build_real_sample(SAMPLES_PER_CLASS=10000)
+train_samples, val_samples, test_samples = build_real_sample(SAMPLES_PER_CLASS=30000)
 
 train_dataset = ImageDataset(train_samples, transform=transform)
 val_dataset   = ImageDataset(val_samples,   transform=transform)
 test_dataset  = ImageDataset(test_samples,  transform=transform)
 
 train_loader = DataLoader(train_dataset, batch_size=BATCH_SIZE, shuffle=True)
-val_loader   = DataLoader(val_dataset,   batch_size=BATCH_SIZE, shuffle=False)
-test_loader  = DataLoader(test_dataset,  batch_size=BATCH_SIZE, shuffle=False)
+#val_loader   = DataLoader(val_dataset,   batch_size=BATCH_SIZE, shuffle=False)
+#test_loader  = DataLoader(test_dataset,  batch_size=BATCH_SIZE, shuffle=False)
 
 
-# In[15]:
+# In[25]:
 
 
 import matplotlib.pyplot as plt
@@ -83,12 +83,29 @@ def show_generated_images(G, num_images=16, latent_dim=LATENT_DIM, device=DEVICE
 
     G.train()  # set back to train mode
 
+import os
+import torchvision.utils as vutils
 
+def save_generated_images(G, epoch, output_dir="outputs", num_images=16, latent_dim=LATENT_DIM, device=DEVICE):
+    os.makedirs(output_dir, exist_ok=True)
 
-# In[16]:
+    G.eval()
+    with torch.no_grad():
+        noise = torch.randn(num_images, latent_dim, 1, 1).to(device)
+        fake_imgs = G(noise)
 
+    # Denormalize [-1,1] → [0,1]
+    fake_imgs = (fake_imgs + 1) / 2
 
-LAMBDA_GP = 10  # gradient penalty weight
+    grid = vutils.make_grid(fake_imgs, nrow=4, padding=2)
+
+    file_path = os.path.join(output_dir, f"epoch_{epoch:03d}.png")
+    vutils.save_image(grid, file_path)
+
+    G.train()
+
+# In[26]:
+
 
 # --- Gradient penalty function ---
 def gradient_penalty(D, real_imgs, fake_imgs, device):
@@ -153,51 +170,78 @@ class Discriminator(nn.Module):
     def forward(self, x): return self.net(x)
 
 
-# In[17]:
+# In[27]:
 
 
 # --- Setup ---
 G = Generator().to(DEVICE)
 D = Discriminator().to(DEVICE)
-# No criterion — we compute losses manually
 opt_G = torch.optim.Adam(G.parameters(), lr=0.0002, betas=(0.5, 0.999))
 opt_D = torch.optim.Adam(D.parameters(), lr=0.0002, betas=(0.5, 0.999))
 
-CLIP_VALUE = 0.01   # for gradient clipping
+CLIP_VALUE = 1.0
+LAMBDA_GP = 10
+
+# --- Loss tracking ---
+history = {"D": [], "G": []}
 
 for epoch in range(EPOCHS):
+    torch.cuda.empty_cache()
+    epoch_loss_D, epoch_loss_G, n_batches = 0.0, 0.0, 0
+
     for real_imgs in train_loader:
         real_imgs = real_imgs.to(DEVICE)
         b = real_imgs.size(0)
 
-        # --- Train Discriminator (GP-WGAN loss from slide) ---
+        # --- Train Discriminator ---
         noise = torch.randn(b, LATENT_DIM, 1, 1, device=DEVICE)
         fake_imgs = G(noise).detach()
 
         gp = gradient_penalty(D, real_imgs, fake_imgs, DEVICE)
-
-        # E_GP-WGAN(w, φ) = -1/n_real * Σ log(d(x_i, φ)) - η*(||∇d(x_i,φ)||-1)²
-        #                   + 1/n_synth * Σ log(d(g(z_i, w), φ))
         loss_D = (
-            -torch.mean(torch.log(D(real_imgs) + 1e-8))          # real term
-            - LAMBDA_GP * gp                                       # gradient penalty
-            + torch.mean(torch.log(D(fake_imgs) + 1e-8))         # fake term
+            -torch.mean(D(real_imgs))
+            + torch.mean(D(fake_imgs))
+            + LAMBDA_GP * gp
         )
 
         opt_D.zero_grad()
         loss_D.backward()
-        # Gradient clipping on discriminator (from slide)
         nn.utils.clip_grad_norm_(D.parameters(), CLIP_VALUE)
         opt_D.step()
 
         # --- Train Generator ---
         noise = torch.randn(b, LATENT_DIM, 1, 1, device=DEVICE)
-        loss_G = -torch.mean(torch.log(D(G(noise)) + 1e-8))  # non-saturating
+        loss_G = -torch.mean(D(G(noise)))
 
         opt_G.zero_grad()
         loss_G.backward()
         opt_G.step()
 
-    print(f"Epoch {epoch+1} | D Loss: {loss_D.item():.4f} | G Loss: {loss_G.item():.4f}")
-    show_generated_images(G)
+        epoch_loss_D += loss_D.item()
+        epoch_loss_G += loss_G.item()
+        n_batches += 1
+
+    # Store average loss per epoch (more stable than last batch)
+    history["D"].append(epoch_loss_D / n_batches)
+    history["G"].append(epoch_loss_G / n_batches)
+
+    print(f"Epoch {epoch+1} | D Loss: {history['D'][-1]:.4f} | G Loss: {history['G'][-1]:.4f}")
+    save_generated_images(G, epoch=epoch)
+
+# --- Plot after training ---
+def plot_loss_history(history):
+    epochs = range(1, len(history["D"]) + 1)
+
+    plt.figure(figsize=(10, 5))
+    plt.plot(epochs, history["D"], label="Discriminator Loss", color="royalblue")
+    plt.plot(epochs, history["G"], label="Generator Loss",     color="tomato")
+    plt.axhline(y=0, color="gray", linestyle="--", linewidth=0.8, alpha=0.7)  # convergence reference
+    plt.xlabel("Epoch")
+    plt.ylabel("Average Loss")
+    plt.title("GP-WGAN Training Loss Evolution")
+    plt.legend()
+    plt.tight_layout()
+    plt.show()
+
+plot_loss_history(history)
 
