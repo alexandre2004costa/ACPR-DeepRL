@@ -2,3 +2,4 @@
 /data
 /venv
 __pycache__
+generative/crash_log.txt
