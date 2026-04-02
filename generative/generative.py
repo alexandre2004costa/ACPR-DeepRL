@@ -34,10 +34,13 @@ from torchvision import datasets, transforms
 from torch.utils.data import DataLoader
 
 # --- Config ---
-IMAGE_SIZE = 128
-BATCH_SIZE = 128
+torch.backends.cudnn.benchmark = True  # Enable for faster training
+
+IMAGE_SIZE = 64  # Smaller = faster
+BATCH_SIZE = 128  # Larger batch = fewer iterations per epoch
 LATENT_DIM = 100
 EPOCHS = 100
+SAVE_EVERY = 2   # Save images every 2 epochs instead of every epoch
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 # --- Data Loading ---
@@ -133,10 +136,9 @@ def gradient_penalty(D, real_imgs, fake_imgs, device):
 class Generator(nn.Module):
     def __init__(self):
         super().__init__()
+        # 4 transposed convs: 4→8→16→32→64 for 64x64 output
         self.net = nn.Sequential(
-            nn.ConvTranspose2d(LATENT_DIM, 512, 4, 1, 0, bias=False),
-            nn.BatchNorm2d(512), nn.ReLU(True),
-            nn.ConvTranspose2d(512, 256, 4, 2, 1, bias=False),
+            nn.ConvTranspose2d(LATENT_DIM, 256, 4, 1, 0, bias=False),
             nn.BatchNorm2d(256), nn.ReLU(True),
             nn.ConvTranspose2d(256, 128, 4, 2, 1, bias=False),
             nn.BatchNorm2d(128), nn.ReLU(True),
@@ -150,24 +152,15 @@ class Generator(nn.Module):
     def forward(self, x): return self.net(x)
 
 # --- Discriminator ---
-# Note: remove Sigmoid() — WGAN uses raw scores, not probabilities
 class Discriminator(nn.Module):
     def __init__(self):
         super().__init__()
         self.net = nn.Sequential(
-            # Mid-term channels: 24→48→96→192→256 
-            # Original was:      32→64→128→256→512
-            # Too weak was:      16→32→64→128→128
-            nn.Conv2d(3,   24,  4, 2, 1, bias=False), nn.LeakyReLU(0.2, True),
-            nn.Conv2d(24,  48,  4, 2, 1, bias=False),
-            nn.BatchNorm2d(48),  nn.LeakyReLU(0.2, True),
-            nn.Conv2d(48,  96,  4, 2, 1, bias=False),
-            nn.BatchNorm2d(96),  nn.LeakyReLU(0.2, True),
-            nn.Conv2d(96,  192, 4, 2, 1, bias=False),
-            nn.BatchNorm2d(192), nn.LeakyReLU(0.2, True),
-            nn.Conv2d(192, 256, 4, 2, 1, bias=False),
-            nn.BatchNorm2d(256), nn.LeakyReLU(0.2, True),
-            nn.Conv2d(256, 1,   4, 1, 0, bias=False),
+            nn.Conv2d(3,   64,  4, 2, 1, bias=False), nn.LeakyReLU(0.2, True),
+            nn.Conv2d(64,  128, 4, 2, 1, bias=False), nn.LeakyReLU(0.2, True),
+            nn.Conv2d(128, 256, 4, 2, 1, bias=False), nn.LeakyReLU(0.2, True),
+            nn.Conv2d(256, 512, 4, 2, 1, bias=False), nn.LeakyReLU(0.2, True),
+            nn.Conv2d(512, 1,   4, 1, 0, bias=False),
         )
     def forward(self, x): return self.net(x)
 
@@ -178,70 +171,55 @@ class Discriminator(nn.Module):
 G = Generator().to(DEVICE)
 D = Discriminator().to(DEVICE)
 
-# Lower D learning rate → D learns slower, G has more room to catch up
-# G keeps 0.0002, D drops to 0.00005 (4x slower)
-opt_G = torch.optim.Adam(G.parameters(), lr=0.0002,  betas=(0.5, 0.999))
-opt_D = torch.optim.Adam(D.parameters(), lr=0.00005, betas=(0.5, 0.999))
+# Debug: check output size
+with torch.no_grad():
+    test_noise = torch.randn(1, LATENT_DIM, 1, 1, device=DEVICE)
+    test_out = G(test_noise)
+    print(f"Generator output shape: {test_out.shape}")
 
-CLIP_VALUE  = 1.0
+opt_G = torch.optim.Adam(G.parameters(), lr=0.0001,  betas=(0.0, 0.9))
+opt_D = torch.optim.Adam(D.parameters(), lr=0.0001, betas=(0.0, 0.9))
+
 LAMBDA_GP   = 10
-N_CRITIC    = 2      # ↑ increased from 2 — G trains 4x per D step
+N_CRITIC    = 5      # Train D 5 times per G step (standard WGAN-GP)
 
-# Instance noise schedule — starts strong, anneals to 0 by end of training
-# Makes D's job harder early on when it would otherwise dominate completely
-def instance_noise_std(epoch, total_epochs, start_std=0.1):
-    # Linearly decays from start_std → 0 over training
-    return start_std * max(0.0, 1.0 - epoch / total_epochs)
-
-# --- Loss tracking ---
+# --- Training loop ---
 history = {"D": [], "G": []}
 
 for epoch in range(EPOCHS):
     torch.cuda.empty_cache()
     epoch_loss_D, epoch_loss_G, n_batches = 0.0, 0.0, 0
-    noise_std = instance_noise_std(epoch, EPOCHS)  # decays each epoch
 
     for real_imgs in train_loader:
         real_imgs = real_imgs.to(DEVICE)
         b = real_imgs.size(0)
+        
+        if b != BATCH_SIZE:
+            continue  # Skip incomplete batches
 
-        # --- Instance noise: add decaying gaussian noise to D inputs ---
-        # Blurs the boundary between real/fake early in training,
-        # preventing D from becoming overconfident too fast
-        def add_noise(imgs, std):
-            if std > 0:
-                return imgs + torch.randn_like(imgs) * std
-            return imgs
-
-        # --- Train Discriminator (once) ---
-        noise     = torch.randn(b, LATENT_DIM, 1, 1, device=DEVICE)
-        fake_imgs = G(noise).detach()
-
-        # Add instance noise to both real and fake before D sees them
-        real_noisy = add_noise(real_imgs, noise_std)
-        fake_noisy = add_noise(fake_imgs, noise_std)
-
-        gp     = gradient_penalty(D, real_imgs, fake_imgs, DEVICE)
-        loss_D = (
-            -torch.mean(D(real_noisy))
-            + torch.mean(D(fake_noisy))
-            + LAMBDA_GP * gp
-        )
-
-        opt_D.zero_grad()
-        loss_D.backward()
-        nn.utils.clip_grad_norm_(D.parameters(), CLIP_VALUE)
-        opt_D.step()
-
-        # --- Train Generator (N_CRITIC times) ---
-        # No noise here — G should learn to fool the clean D
+        # --- Train Discriminator N_CRITIC times ---
         for _ in range(N_CRITIC):
-            noise  = torch.randn(b, LATENT_DIM, 1, 1, device=DEVICE)
-            loss_G = -torch.mean(D(G(noise)))
+            noise     = torch.randn(b, LATENT_DIM, 1, 1, device=DEVICE)
+            fake_imgs = G(noise).detach()
 
-            opt_G.zero_grad()
-            loss_G.backward()
-            opt_G.step()
+            gp     = gradient_penalty(D, real_imgs, fake_imgs, DEVICE)
+            loss_D = (
+                -torch.mean(D(real_imgs))
+                + torch.mean(D(fake_imgs))
+                + LAMBDA_GP * gp
+            )
+
+            opt_D.zero_grad()
+            loss_D.backward()
+            opt_D.step()
+
+        # --- Train Generator once ---
+        noise  = torch.randn(b, LATENT_DIM, 1, 1, device=DEVICE)
+        loss_G = -torch.mean(D(G(noise)))
+
+        opt_G.zero_grad()
+        loss_G.backward()
+        opt_G.step()
 
         epoch_loss_D += loss_D.item()
         epoch_loss_G += loss_G.item()
@@ -250,9 +228,9 @@ for epoch in range(EPOCHS):
     history["D"].append(epoch_loss_D / n_batches)
     history["G"].append(epoch_loss_G / n_batches)
 
-    print(f"Epoch {epoch+1} | noise_std={noise_std:.3f} | "
-          f"D Loss: {history['D'][-1]:.4f} | G Loss: {history['G'][-1]:.4f}")
-    save_generated_images(G, epoch=epoch)
+    print(f"Epoch {epoch+1} | D Loss: {history['D'][-1]:.4f} | G Loss: {history['G'][-1]:.4f}")
+    if (epoch + 1) % SAVE_EVERY == 0:
+        save_generated_images(G, epoch=epoch)
 
 # --- Save models after training ---
 os.makedirs("checkpoints", exist_ok=True)
