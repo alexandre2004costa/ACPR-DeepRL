@@ -1,4 +1,8 @@
 import os
+import sys
+import io
+sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+
 import random
 import numpy as np
 import matplotlib.pyplot as plt
@@ -10,10 +14,13 @@ from torch.utils.data import Dataset, DataLoader
 from torchvision import transforms
 from torch.optim import Adam
 
-REAL_DIR        = "../data/wiki"              
-FAKE_DIR_SD15   = "../data/text2img"
-FAKE_DIR_INPAINT= "../data/inpainting"
-FAKE_DIR_INSIGHT= "../data/insight"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(BASE_DIR, "data")
+
+REAL_DIR         = os.path.join(DATA_DIR, "wiki")
+FAKE_DIR_SD15    = os.path.join(DATA_DIR, "text2img")
+FAKE_DIR_INPAINT = os.path.join(DATA_DIR, "inpainting")
+FAKE_DIR_INSIGHT = os.path.join(DATA_DIR, "insight")
 
 
 def collect_image_paths(folder, label, max_samples=None):
@@ -70,6 +77,17 @@ def build_real_sample(SAMPLES_PER_CLASS=1000, TEST_SPLIT=0.15, VAL_SPLIT=0.15):
 
     print(f"Real-only split → Train: {len(train_samples)} | Val: {len(val_samples)} | Test: {len(test_samples)}")
     return train_samples, val_samples, test_samples
+
+def build_real_training_sample(MAX_SAMPLES=None, SHUFFLE=True):
+    """Return a real-only sample list for training without splitting."""
+    real_samples = collect_image_paths(REAL_DIR, label=0, max_samples=MAX_SAMPLES)
+
+    if SHUFFLE:
+        random.shuffle(real_samples)
+
+    print(f"Real-only training set -> {len(real_samples)} images")
+    return real_samples
+
 
 class DeepFakeDataset(Dataset):
     def __init__(self, samples, transform=None):
