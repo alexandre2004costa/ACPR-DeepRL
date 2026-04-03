@@ -1,0 +1,221 @@
+$ python generative.py
+Using device: cuda
+Run config -> samples=all | epochs=200 | batch=64 | eval_samples=30000 | hflip=False | n_critic=3 | lr_g=0.0001 | lr_d=0.0001 | sn=False | noise_std=0.02 | skip_eval=False | run=final_test_200
+Real-only training set -> 30000 images
+Generator output shape: torch.Size([1, 3, 64, 64])
+Epoch 1 | D Loss: -38.9555 | G Loss: -0.7452
+Epoch 2 | D Loss: -12.8272 | G Loss: 2.8900
+Epoch 3 | D Loss: -10.7503 | G Loss: 2.5155
+Epoch 4 | D Loss: -10.3365 | G Loss: 1.7644
+Epoch 5 | D Loss: -10.4616 | G Loss: 1.8105
+Epoch 6 | D Loss: -10.4848 | G Loss: 1.9973
+Epoch 7 | D Loss: -10.3036 | G Loss: 2.3334
+Epoch 8 | D Loss: -9.9962 | G Loss: 2.7735
+Epoch 9 | D Loss: -9.6500 | G Loss: 2.5309
+Epoch 10 | D Loss: -9.4651 | G Loss: 2.6479
+Epoch 11 | D Loss: -9.1712 | G Loss: 2.5112
+Epoch 12 | D Loss: -8.9417 | G Loss: 2.4863
+Epoch 13 | D Loss: -8.7796 | G Loss: 2.5599
+Epoch 14 | D Loss: -8.6580 | G Loss: 2.4236
+Epoch 15 | D Loss: -8.5192 | G Loss: 2.5204
+Epoch 16 | D Loss: -8.3976 | G Loss: 2.3738
+Epoch 17 | D Loss: -8.3052 | G Loss: 2.3478
+Epoch 18 | D Loss: -8.1946 | G Loss: 2.1797
+Epoch 19 | D Loss: -8.0942 | G Loss: 2.2846
+Epoch 20 | D Loss: -8.0149 | G Loss: 2.2860
+Epoch 21 | D Loss: -7.9233 | G Loss: 2.2265
+Epoch 22 | D Loss: -7.8957 | G Loss: 2.1163
+Epoch 23 | D Loss: -7.7893 | G Loss: 2.0819
+Epoch 24 | D Loss: -7.7469 | G Loss: 1.9929
+Epoch 25 | D Loss: -7.6674 | G Loss: 2.0228
+Epoch 26 | D Loss: -7.6812 | G Loss: 1.9826
+Epoch 27 | D Loss: -7.5994 | G Loss: 1.9435
+Epoch 28 | D Loss: -7.5947 | G Loss: 1.8915
+Epoch 29 | D Loss: -7.5333 | G Loss: 1.9166
+Epoch 30 | D Loss: -7.4474 | G Loss: 1.9616
+Epoch 31 | D Loss: -7.4636 | G Loss: 1.9101
+Epoch 32 | D Loss: -7.4932 | G Loss: 1.9569
+Epoch 33 | D Loss: -7.4522 | G Loss: 1.6961
+Epoch 34 | D Loss: -7.4071 | G Loss: 1.8025
+Epoch 35 | D Loss: -7.3506 | G Loss: 1.6985
+Epoch 36 | D Loss: -7.3114 | G Loss: 1.7387
+Epoch 37 | D Loss: -7.3130 | G Loss: 1.6189
+Epoch 38 | D Loss: -7.2635 | G Loss: 1.6810
+Epoch 39 | D Loss: -7.2193 | G Loss: 1.5843
+Epoch 40 | D Loss: -7.1907 | G Loss: 1.5824
+Epoch 41 | D Loss: -7.1813 | G Loss: 1.3751
+Epoch 42 | D Loss: -7.1653 | G Loss: 1.5972
+Epoch 43 | D Loss: -7.1406 | G Loss: 1.5021
+Epoch 44 | D Loss: -7.0895 | G Loss: 1.3299
+Epoch 45 | D Loss: -7.0899 | G Loss: 1.5958
+Epoch 46 | D Loss: -7.1323 | G Loss: 1.4771
+Epoch 47 | D Loss: -7.0642 | G Loss: 1.5479
+Epoch 48 | D Loss: -7.0776 | G Loss: 1.4188
+Epoch 49 | D Loss: -7.0496 | G Loss: 1.5259
+Epoch 50 | D Loss: -7.0299 | G Loss: 1.3444
+Epoch 51 | D Loss: -6.9932 | G Loss: 1.4553
+Epoch 52 | D Loss: -7.0197 | G Loss: 1.4014
+Epoch 53 | D Loss: -7.0196 | G Loss: 1.4459
+Epoch 54 | D Loss: -6.9768 | G Loss: 1.3155
+Epoch 55 | D Loss: -6.9572 | G Loss: 1.3995
+Epoch 56 | D Loss: -6.9282 | G Loss: 1.3079
+Epoch 57 | D Loss: -6.9567 | G Loss: 1.4548
+Epoch 58 | D Loss: -6.9751 | G Loss: 1.3370
+Epoch 59 | D Loss: -6.9130 | G Loss: 1.2339
+Epoch 60 | D Loss: -6.8979 | G Loss: 1.2216
+Epoch 61 | D Loss: -6.9101 | G Loss: 1.2868
+Epoch 62 | D Loss: -6.8713 | G Loss: 1.3671
+Epoch 63 | D Loss: -6.8921 | G Loss: 1.2875
+Epoch 64 | D Loss: -6.8514 | G Loss: 1.2625
+Epoch 65 | D Loss: -6.8898 | G Loss: 1.3196
+Epoch 66 | D Loss: -6.8306 | G Loss: 1.2744
+Epoch 67 | D Loss: -6.8519 | G Loss: 1.2509
+Epoch 68 | D Loss: -6.8186 | G Loss: 1.2822
+Epoch 69 | D Loss: -6.8502 | G Loss: 1.3296
+Epoch 70 | D Loss: -6.8403 | G Loss: 1.2829
+Epoch 71 | D Loss: -6.8479 | G Loss: 1.2864
+Epoch 72 | D Loss: -6.7807 | G Loss: 1.1376
+Epoch 73 | D Loss: -6.8367 | G Loss: 1.2340
+Epoch 74 | D Loss: -6.8071 | G Loss: 1.3120
+Epoch 75 | D Loss: -6.7998 | G Loss: 1.2947
+Epoch 76 | D Loss: -6.7952 | G Loss: 1.1326
+Epoch 77 | D Loss: -6.7906 | G Loss: 1.2674
+Epoch 78 | D Loss: -6.7925 | G Loss: 1.0532
+Epoch 79 | D Loss: -6.7558 | G Loss: 1.2133
+Epoch 80 | D Loss: -6.7940 | G Loss: 1.1532
+Epoch 81 | D Loss: -6.7471 | G Loss: 1.1952
+Epoch 82 | D Loss: -6.7826 | G Loss: 1.0414
+Epoch 83 | D Loss: -6.7510 | G Loss: 1.2605
+Epoch 84 | D Loss: -6.7616 | G Loss: 1.1469
+Epoch 85 | D Loss: -6.7407 | G Loss: 1.2152
+Epoch 86 | D Loss: -6.7205 | G Loss: 1.2211
+Epoch 87 | D Loss: -6.7498 | G Loss: 1.2839
+Epoch 88 | D Loss: -6.7137 | G Loss: 1.1123
+Epoch 89 | D Loss: -6.7343 | G Loss: 1.1282
+Epoch 90 | D Loss: -6.7482 | G Loss: 1.2147
+Epoch 91 | D Loss: -6.7617 | G Loss: 1.1343
+Epoch 92 | D Loss: -6.7096 | G Loss: 1.1157
+Epoch 93 | D Loss: -6.7157 | G Loss: 1.1673
+Epoch 94 | D Loss: -6.7350 | G Loss: 1.0156
+Epoch 95 | D Loss: -6.6984 | G Loss: 1.1358
+Epoch 96 | D Loss: -6.6859 | G Loss: 1.0901
+Epoch 97 | D Loss: -6.7023 | G Loss: 0.9720
+Epoch 98 | D Loss: -6.7464 | G Loss: 1.1551
+Epoch 99 | D Loss: -6.7448 | G Loss: 1.0425
+Epoch 100 | D Loss: -6.7212 | G Loss: 1.1066
+Epoch 101 | D Loss: -6.7427 | G Loss: 1.0858
+Epoch 102 | D Loss: -6.7264 | G Loss: 1.0275
+Epoch 103 | D Loss: -6.7193 | G Loss: 1.0130
+Epoch 104 | D Loss: -6.7699 | G Loss: 1.1130
+Epoch 105 | D Loss: -6.7215 | G Loss: 1.0055
+Epoch 106 | D Loss: -6.7438 | G Loss: 1.2204
+Epoch 107 | D Loss: -6.7623 | G Loss: 1.0908
+Epoch 108 | D Loss: -6.7148 | G Loss: 0.9793
+Epoch 109 | D Loss: -6.7623 | G Loss: 1.1233
+Epoch 110 | D Loss: -6.7267 | G Loss: 1.0459
+Epoch 111 | D Loss: -6.6865 | G Loss: 0.9943
+Epoch 112 | D Loss: -6.7355 | G Loss: 1.1884
+Epoch 113 | D Loss: -6.7709 | G Loss: 1.0492
+Epoch 114 | D Loss: -6.7037 | G Loss: 1.0116
+Epoch 115 | D Loss: -6.7364 | G Loss: 0.9392
+Epoch 116 | D Loss: -6.7519 | G Loss: 1.0421
+Epoch 117 | D Loss: -6.7235 | G Loss: 1.1356
+Epoch 118 | D Loss: -6.7356 | G Loss: 1.0254
+Epoch 119 | D Loss: -6.7727 | G Loss: 0.7889
+Epoch 120 | D Loss: -6.7072 | G Loss: 1.0089
+Epoch 121 | D Loss: -6.6998 | G Loss: 0.9796
+Epoch 122 | D Loss: -6.7326 | G Loss: 0.9797
+Epoch 123 | D Loss: -6.7494 | G Loss: 1.0550
+Epoch 124 | D Loss: -6.7395 | G Loss: 0.9846
+Epoch 125 | D Loss: -6.7712 | G Loss: 0.9518
+Epoch 126 | D Loss: -6.7444 | G Loss: 0.9849
+Epoch 127 | D Loss: -6.7145 | G Loss: 0.8973
+Epoch 128 | D Loss: -6.7215 | G Loss: 1.0061
+Epoch 129 | D Loss: -6.7626 | G Loss: 0.9329
+Epoch 130 | D Loss: -6.7507 | G Loss: 1.1005
+Epoch 131 | D Loss: -6.7357 | G Loss: 0.9242
+Epoch 132 | D Loss: -6.7118 | G Loss: 1.1180
+Epoch 133 | D Loss: -6.7551 | G Loss: 1.0470
+Epoch 134 | D Loss: -6.7268 | G Loss: 1.0266
+Epoch 135 | D Loss: -6.7354 | G Loss: 1.0242
+Epoch 136 | D Loss: -6.7709 | G Loss: 0.9250
+Epoch 137 | D Loss: -6.7361 | G Loss: 0.9367
+Epoch 138 | D Loss: -6.7509 | G Loss: 0.9746
+Epoch 139 | D Loss: -6.7675 | G Loss: 0.9172
+Epoch 140 | D Loss: -6.7562 | G Loss: 0.9896
+Epoch 141 | D Loss: -6.7865 | G Loss: 0.9073
+Epoch 142 | D Loss: -6.7557 | G Loss: 0.9114
+Epoch 143 | D Loss: -6.7468 | G Loss: 0.8423
+Epoch 144 | D Loss: -6.7742 | G Loss: 0.9316
+Epoch 145 | D Loss: -6.7759 | G Loss: 1.0413
+Epoch 146 | D Loss: -6.7551 | G Loss: 0.8263
+Epoch 147 | D Loss: -6.8175 | G Loss: 1.0773
+Epoch 148 | D Loss: -6.7851 | G Loss: 0.7471
+Epoch 149 | D Loss: -6.7931 | G Loss: 0.9890
+Epoch 150 | D Loss: -6.8016 | G Loss: 0.8202
+Epoch 151 | D Loss: -6.7983 | G Loss: 1.1456
+Epoch 152 | D Loss: -6.8385 | G Loss: 0.8462
+Epoch 153 | D Loss: -6.8212 | G Loss: 1.0039
+Epoch 154 | D Loss: -6.8068 | G Loss: 1.0686
+Epoch 155 | D Loss: -6.8268 | G Loss: 0.8906
+Epoch 156 | D Loss: -6.8325 | G Loss: 0.9375
+Epoch 157 | D Loss: -6.7733 | G Loss: 1.0273
+Epoch 158 | D Loss: -6.8104 | G Loss: 0.9603
+Epoch 159 | D Loss: -6.8458 | G Loss: 0.7771
+Epoch 160 | D Loss: -6.8189 | G Loss: 0.8822
+Epoch 161 | D Loss: -6.8631 | G Loss: 1.0645
+Epoch 162 | D Loss: -6.8311 | G Loss: 0.8670
+Epoch 163 | D Loss: -6.8578 | G Loss: 0.8827
+Epoch 164 | D Loss: -6.8262 | G Loss: 0.8478
+Epoch 165 | D Loss: -6.8391 | G Loss: 0.8701
+Epoch 166 | D Loss: -6.8682 | G Loss: 1.0123
+Epoch 167 | D Loss: -6.8392 | G Loss: 1.1183
+Epoch 168 | D Loss: -6.8585 | G Loss: 0.9336
+Epoch 169 | D Loss: -6.8770 | G Loss: 1.0326
+Epoch 170 | D Loss: -6.8573 | G Loss: 0.7277
+Epoch 171 | D Loss: -6.8493 | G Loss: 0.9954
+Epoch 172 | D Loss: -6.8800 | G Loss: 0.9944
+Epoch 173 | D Loss: -6.8283 | G Loss: 0.7102
+Epoch 174 | D Loss: -6.8786 | G Loss: 0.9193
+Epoch 175 | D Loss: -6.8737 | G Loss: 0.8898
+Epoch 176 | D Loss: -6.8781 | G Loss: 0.6666
+Epoch 177 | D Loss: -6.8653 | G Loss: 0.9845
+Epoch 178 | D Loss: -6.8643 | G Loss: 1.0062
+Epoch 179 | D Loss: -6.8640 | G Loss: 0.5944
+Epoch 180 | D Loss: -6.8846 | G Loss: 0.8204
+Epoch 181 | D Loss: -6.8398 | G Loss: 0.9645
+Epoch 182 | D Loss: -6.9388 | G Loss: 0.8578
+Epoch 183 | D Loss: -6.8550 | G Loss: 0.9099
+Epoch 184 | D Loss: -6.9114 | G Loss: 0.9016
+Epoch 185 | D Loss: -6.9367 | G Loss: 0.9531
+Epoch 186 | D Loss: -6.9020 | G Loss: 0.9474
+Epoch 187 | D Loss: -6.9267 | G Loss: 0.8262
+Epoch 188 | D Loss: -6.9570 | G Loss: 0.9469
+Epoch 189 | D Loss: -6.9579 | G Loss: 0.7847
+Epoch 190 | D Loss: -6.8819 | G Loss: 0.8276
+Epoch 191 | D Loss: -6.9206 | G Loss: 0.8264
+Epoch 192 | D Loss: -6.9330 | G Loss: 0.8056
+Epoch 193 | D Loss: -6.9478 | G Loss: 0.8395
+Epoch 194 | D Loss: -6.9402 | G Loss: 0.6917
+Epoch 195 | D Loss: -6.9169 | G Loss: 0.6621
+Epoch 196 | D Loss: -6.9203 | G Loss: 0.8319
+Epoch 197 | D Loss: -6.9428 | G Loss: 0.7492
+Epoch 198 | D Loss: -6.9953 | G Loss: 0.7697
+Epoch 199 | D Loss: -6.9246 | G Loss: 0.8806
+Epoch 200 | D Loss: -6.9814 | G Loss: 0.6920
+Models saved to C:\Users\costi\Desktop\4Y1S\ACPR-DeepRL\generative\checkpoints\final_test_200.pt
+
+--- Evaluating GP-WGAN ---
+Extracting features...
+Computing metrics...
+Extracting features...
+Computing metrics...
+
+Metric                              Value  Direction
+-------------------------------------------------------
+FID                               88.0103  ↓ lower is better
+MMD                                0.0020  ↓ lower is better
+Sliced Wasserstein                 0.1043  ↓ lower is better
+Inception Score                    4.6610  ↑ higher is better
+Precision                          0.3910  ↑ higher is better
+Recall                             0.1792  ↑ higher is better

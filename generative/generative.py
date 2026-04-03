@@ -6,6 +6,8 @@
 import torch
 import os
 import sys
+import random
+from pathlib import Path
 
 running_amd = False
 if running_amd:
@@ -26,40 +28,103 @@ print(f"Using device: {device}")
 # In[24]:
 
 
-sys.path.append(os.path.abspath('..'))
+SCRIPT_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = SCRIPT_DIR.parent
+sys.path.append(str(PROJECT_ROOT))
 from utils import *
 import torch
 import torch.nn as nn
 from torchvision import datasets, transforms
 from torch.utils.data import DataLoader
+from torch.nn.utils import spectral_norm
+
+
+def get_env_int(name, default=None):
+    raw_value = os.getenv(name)
+    if raw_value is None or raw_value == "":
+        return default
+    return int(raw_value)
 
 # --- Config ---
 torch.backends.cudnn.benchmark = True  # Enable for faster training
 
 IMAGE_SIZE = 64  # Smaller = faster
-BATCH_SIZE = 128  # Larger batch = fewer iterations per epoch
+BATCH_SIZE = get_env_int("GAN_BATCH_SIZE", 64)
 LATENT_DIM = 100
-EPOCHS = 100
-SAVE_EVERY = 2   # Save images every 2 epochs instead of every epoch
+EPOCHS = get_env_int("GAN_EPOCHS", 200)
+SAVE_EVERY = get_env_int("GAN_SAVE_EVERY", 2)   # Save images every N epochs
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+MAX_REAL_TRAIN_SAMPLES = get_env_int("GAN_MAX_REAL_TRAIN_SAMPLES")
+EVAL_NUM_SAMPLES = get_env_int("GAN_EVAL_SAMPLES", 30000)
+DEFAULT_NUM_WORKERS = 0 if os.name == "nt" else 4
+NUM_WORKERS = get_env_int("GAN_NUM_WORKERS", DEFAULT_NUM_WORKERS)
+SEED = get_env_int("GAN_SEED", 42)
+RUN_NAME = os.getenv("GAN_RUN_NAME", "final_test_200")
+USE_HORIZONTAL_FLIP = os.getenv("GAN_USE_HORIZONTAL_FLIP", "0") == "1"
+SKIP_EVAL = os.getenv("GAN_SKIP_EVAL", "0") == "1"
+LR_G = float(os.getenv("GAN_LR_G", "0.0001"))
+LR_D = float(os.getenv("GAN_LR_D", "0.0001"))
+LAMBDA_GP = get_env_int("GAN_LAMBDA_GP", 10)
+N_CRITIC = get_env_int("GAN_N_CRITIC", 3)
+DISC_SPECTRAL_NORM = os.getenv("GAN_DISC_SPECTRAL_NORM", "0") == "1"
+INSTANCE_NOISE_STD = float(os.getenv("GAN_INSTANCE_NOISE_STD", "0.02"))
+OUTPUT_DIR = SCRIPT_DIR / "outputs" / RUN_NAME
+CHECKPOINT_PATH = SCRIPT_DIR / "checkpoints" / f"{RUN_NAME}.pt"
+
+random.seed(SEED)
+np.random.seed(SEED)
+torch.manual_seed(SEED)
+if torch.cuda.is_available():
+    torch.cuda.manual_seed_all(SEED)
+
+print(
+    f"Run config -> samples={MAX_REAL_TRAIN_SAMPLES or 'all'} | "
+    f"epochs={EPOCHS} | batch={BATCH_SIZE} | eval_samples={EVAL_NUM_SAMPLES} | "
+    f"hflip={USE_HORIZONTAL_FLIP} | n_critic={N_CRITIC} | "
+    f"lr_g={LR_G} | lr_d={LR_D} | sn={DISC_SPECTRAL_NORM} | "
+    f"noise_std={INSTANCE_NOISE_STD} | skip_eval={SKIP_EVAL} | run={RUN_NAME}"
+)
 
 # --- Data Loading ---
-transform = transforms.Compose([
+train_transform_steps = [
+    transforms.Resize(IMAGE_SIZE),
+    transforms.CenterCrop(IMAGE_SIZE),
+]
+if USE_HORIZONTAL_FLIP:
+    train_transform_steps.append(transforms.RandomHorizontalFlip())
+train_transform_steps.extend([
+    transforms.ToTensor(),
+    transforms.Normalize([0.5]*3, [0.5]*3)
+])
+
+train_transform = transforms.Compose(train_transform_steps)
+eval_transform = transforms.Compose([
     transforms.Resize(IMAGE_SIZE),
     transforms.CenterCrop(IMAGE_SIZE),
     transforms.ToTensor(),
     transforms.Normalize([0.5]*3, [0.5]*3)
 ])
 
-train_samples, val_samples, test_samples = build_real_sample(SAMPLES_PER_CLASS=30000)
+train_samples = build_real_training_sample(MAX_SAMPLES=MAX_REAL_TRAIN_SAMPLES)
 
-train_dataset = ImageDataset(train_samples, transform=transform)
-val_dataset   = ImageDataset(val_samples,   transform=transform)
-test_dataset  = ImageDataset(test_samples,  transform=transform)
+train_dataset = ImageDataset(train_samples, transform=train_transform)
+real_eval_dataset = ImageDataset(train_samples, transform=eval_transform)
 
-train_loader = DataLoader(train_dataset, batch_size=BATCH_SIZE, shuffle=True)
-#val_loader   = DataLoader(val_dataset,   batch_size=BATCH_SIZE, shuffle=False)
-#test_loader  = DataLoader(test_dataset,  batch_size=BATCH_SIZE, shuffle=False)
+train_loader = DataLoader(
+    train_dataset,
+    batch_size=BATCH_SIZE,
+    shuffle=True,
+    drop_last=True,
+    num_workers=NUM_WORKERS,
+    pin_memory=torch.cuda.is_available(),
+)
+real_eval_loader = DataLoader(
+    real_eval_dataset,
+    batch_size=32,
+    shuffle=False,
+    num_workers=NUM_WORKERS,
+    pin_memory=torch.cuda.is_available(),
+)
 
 
 # In[25]:
@@ -132,6 +197,13 @@ def gradient_penalty(D, real_imgs, fake_imgs, device):
     gp = ((grad_norm - 1) ** 2).mean()
     return gp
 
+
+def add_instance_noise(imgs, std):
+    if std <= 0:
+        return imgs
+    noisy_imgs = imgs + torch.randn_like(imgs) * std
+    return torch.clamp(noisy_imgs, -1.0, 1.0)
+
 # --- Generator ---
 class Generator(nn.Module):
     def __init__(self):
@@ -155,12 +227,23 @@ class Generator(nn.Module):
 class Discriminator(nn.Module):
     def __init__(self):
         super().__init__()
+        def disc_conv(in_channels, out_channels, kernel_size, stride, padding):
+            conv = nn.Conv2d(
+                in_channels,
+                out_channels,
+                kernel_size,
+                stride,
+                padding,
+                bias=False,
+            )
+            return spectral_norm(conv) if DISC_SPECTRAL_NORM else conv
+
         self.net = nn.Sequential(
-            nn.Conv2d(3,   64,  4, 2, 1, bias=False), nn.LeakyReLU(0.2, True),
-            nn.Conv2d(64,  128, 4, 2, 1, bias=False), nn.LeakyReLU(0.2, True),
-            nn.Conv2d(128, 256, 4, 2, 1, bias=False), nn.LeakyReLU(0.2, True),
-            nn.Conv2d(256, 512, 4, 2, 1, bias=False), nn.LeakyReLU(0.2, True),
-            nn.Conv2d(512, 1,   4, 1, 0, bias=False),
+            disc_conv(3,   64,  4, 2, 1), nn.LeakyReLU(0.2, True),
+            disc_conv(64,  128, 4, 2, 1), nn.LeakyReLU(0.2, True),
+            disc_conv(128, 256, 4, 2, 1), nn.LeakyReLU(0.2, True),
+            disc_conv(256, 512, 4, 2, 1), nn.LeakyReLU(0.2, True),
+            disc_conv(512, 1,   4, 1, 0),
         )
     def forward(self, x): return self.net(x)
 
@@ -177,11 +260,8 @@ with torch.no_grad():
     test_out = G(test_noise)
     print(f"Generator output shape: {test_out.shape}")
 
-opt_G = torch.optim.Adam(G.parameters(), lr=0.0001,  betas=(0.0, 0.9))
-opt_D = torch.optim.Adam(D.parameters(), lr=0.0001, betas=(0.0, 0.9))
-
-LAMBDA_GP   = 10
-N_CRITIC    = 5      # Train D 5 times per G step (standard WGAN-GP)
+opt_G = torch.optim.Adam(G.parameters(), lr=LR_G, betas=(0.0, 0.9))
+opt_D = torch.optim.Adam(D.parameters(), lr=LR_D, betas=(0.0, 0.9))
 
 # --- Training loop ---
 history = {"D": [], "G": []}
@@ -201,11 +281,13 @@ for epoch in range(EPOCHS):
         for _ in range(N_CRITIC):
             noise     = torch.randn(b, LATENT_DIM, 1, 1, device=DEVICE)
             fake_imgs = G(noise).detach()
+            real_imgs_d = add_instance_noise(real_imgs, INSTANCE_NOISE_STD)
+            fake_imgs_d = add_instance_noise(fake_imgs, INSTANCE_NOISE_STD)
 
-            gp     = gradient_penalty(D, real_imgs, fake_imgs, DEVICE)
+            gp     = gradient_penalty(D, real_imgs_d, fake_imgs_d, DEVICE)
             loss_D = (
-                -torch.mean(D(real_imgs))
-                + torch.mean(D(fake_imgs))
+                -torch.mean(D(real_imgs_d))
+                + torch.mean(D(fake_imgs_d))
                 + LAMBDA_GP * gp
             )
 
@@ -215,7 +297,9 @@ for epoch in range(EPOCHS):
 
         # --- Train Generator once ---
         noise  = torch.randn(b, LATENT_DIM, 1, 1, device=DEVICE)
-        loss_G = -torch.mean(D(G(noise)))
+        gen_imgs = G(noise)
+        gen_imgs_d = add_instance_noise(gen_imgs, INSTANCE_NOISE_STD)
+        loss_G = -torch.mean(D(gen_imgs_d))
 
         opt_G.zero_grad()
         loss_G.backward()
@@ -230,10 +314,10 @@ for epoch in range(EPOCHS):
 
     print(f"Epoch {epoch+1} | D Loss: {history['D'][-1]:.4f} | G Loss: {history['G'][-1]:.4f}")
     if (epoch + 1) % SAVE_EVERY == 0:
-        save_generated_images(G, epoch=epoch)
+        save_generated_images(G, epoch=epoch + 1, output_dir=OUTPUT_DIR)
 
 # --- Save models after training ---
-os.makedirs("checkpoints", exist_ok=True)
+os.makedirs(CHECKPOINT_PATH.parent, exist_ok=True)
 torch.save({
     "epoch"        : EPOCHS,
     "G_state_dict" : G.state_dict(),
@@ -241,8 +325,8 @@ torch.save({
     "opt_G"        : opt_G.state_dict(),
     "opt_D"        : opt_D.state_dict(),
     "history"      : history,
-}, "checkpoints/gpwgan_final.pt")
-print("Models saved to checkpoints/gpwgan_final.pt")
+}, CHECKPOINT_PATH)
+print(f"Models saved to {CHECKPOINT_PATH}")
 
 '''
 # --- Load models ---
@@ -463,12 +547,15 @@ def plot_loss_history(history):
     plt.show()
 
 #plot_loss_history(history)
-val_loader = DataLoader(val_dataset, batch_size=32, shuffle=False)
-metrics = evaluate_all(
-    G,
-    val_loader,
-    latent_dim  = LATENT_DIM,
-    device      = DEVICE,
-    num_samples = 2048
-)
+if SKIP_EVAL:
+    print("Skipping Inception-based evaluation.")
+    metrics = None
+else:
+    metrics = evaluate_all(
+        G,
+        real_eval_loader,
+        latent_dim  = LATENT_DIM,
+        device      = DEVICE,
+        num_samples = EVAL_NUM_SAMPLES
+    )
 
