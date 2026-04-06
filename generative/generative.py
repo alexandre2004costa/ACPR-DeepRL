@@ -7,6 +7,7 @@ import torch
 import os
 import sys
 import random
+import numpy as np
 from pathlib import Path
 
 running_amd = False
@@ -45,29 +46,40 @@ def get_env_int(name, default=None):
         return default
     return int(raw_value)
 
+
+def get_env_float(name, default=None):
+    raw_value = os.getenv(name)
+    if raw_value is None or raw_value == "":
+        return default
+    return float(raw_value)
+
 # --- Config ---
 torch.backends.cudnn.benchmark = True  # Enable for faster training
 
 IMAGE_SIZE = 64  # Smaller = faster
+TRAIN_RESIZE = get_env_int("GAN_TRAIN_RESIZE", IMAGE_SIZE + 8)
 BATCH_SIZE = get_env_int("GAN_BATCH_SIZE", 64)
 LATENT_DIM = 100
-EPOCHS = get_env_int("GAN_EPOCHS", 200)
+EPOCHS = get_env_int("GAN_EPOCHS", 500)
 SAVE_EVERY = get_env_int("GAN_SAVE_EVERY", 2)   # Save images every N epochs
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 MAX_REAL_TRAIN_SAMPLES = get_env_int("GAN_MAX_REAL_TRAIN_SAMPLES")
 EVAL_NUM_SAMPLES = get_env_int("GAN_EVAL_SAMPLES", 30000)
+EVAL_SPLIT = get_env_float("GAN_EVAL_SPLIT", 0.15)
 DEFAULT_NUM_WORKERS = 0 if os.name == "nt" else 4
 NUM_WORKERS = get_env_int("GAN_NUM_WORKERS", DEFAULT_NUM_WORKERS)
 SEED = get_env_int("GAN_SEED", 42)
-RUN_NAME = os.getenv("GAN_RUN_NAME", "final_test_200")
+RUN_NAME = os.getenv("GAN_RUN_NAME", "final_test_500")
 USE_HORIZONTAL_FLIP = os.getenv("GAN_USE_HORIZONTAL_FLIP", "0") == "1"
 SKIP_EVAL = os.getenv("GAN_SKIP_EVAL", "0") == "1"
 LR_G = float(os.getenv("GAN_LR_G", "0.0001"))
-LR_D = float(os.getenv("GAN_LR_D", "0.0001"))
+LR_D = float(os.getenv("GAN_LR_D", "0.00005"))
 LAMBDA_GP = get_env_int("GAN_LAMBDA_GP", 10)
-N_CRITIC = get_env_int("GAN_N_CRITIC", 3)
+N_CRITIC = get_env_int("GAN_N_CRITIC", 2)
 DISC_SPECTRAL_NORM = os.getenv("GAN_DISC_SPECTRAL_NORM", "0") == "1"
 INSTANCE_NOISE_STD = float(os.getenv("GAN_INSTANCE_NOISE_STD", "0.02"))
+INSTANCE_NOISE_FINAL_STD = get_env_float("GAN_INSTANCE_NOISE_FINAL_STD", 0.0)
+INSTANCE_NOISE_DECAY_EPOCHS = get_env_int("GAN_INSTANCE_NOISE_DECAY_EPOCHS", min(100, EPOCHS))
 OUTPUT_DIR = SCRIPT_DIR / "outputs" / RUN_NAME
 CHECKPOINT_PATH = SCRIPT_DIR / "checkpoints" / f"{RUN_NAME}.pt"
 
@@ -82,13 +94,17 @@ print(
     f"epochs={EPOCHS} | batch={BATCH_SIZE} | eval_samples={EVAL_NUM_SAMPLES} | "
     f"hflip={USE_HORIZONTAL_FLIP} | n_critic={N_CRITIC} | "
     f"lr_g={LR_G} | lr_d={LR_D} | sn={DISC_SPECTRAL_NORM} | "
-    f"noise_std={INSTANCE_NOISE_STD} | skip_eval={SKIP_EVAL} | run={RUN_NAME}"
+    f"noise_std={INSTANCE_NOISE_STD}->{INSTANCE_NOISE_FINAL_STD} | "
+    f"noise_decay_epochs={INSTANCE_NOISE_DECAY_EPOCHS} | "
+    f"train_resize={TRAIN_RESIZE} | eval_split={EVAL_SPLIT} | "
+    f"skip_eval={SKIP_EVAL} | run={RUN_NAME}"
 )
 
 # --- Data Loading ---
+resize_interpolation = transforms.InterpolationMode.BICUBIC
 train_transform_steps = [
-    transforms.Resize(IMAGE_SIZE),
-    transforms.CenterCrop(IMAGE_SIZE),
+    transforms.Resize(TRAIN_RESIZE, interpolation=resize_interpolation),
+    transforms.RandomCrop(IMAGE_SIZE),
 ]
 if USE_HORIZONTAL_FLIP:
     train_transform_steps.append(transforms.RandomHorizontalFlip())
@@ -99,16 +115,39 @@ train_transform_steps.extend([
 
 train_transform = transforms.Compose(train_transform_steps)
 eval_transform = transforms.Compose([
-    transforms.Resize(IMAGE_SIZE),
+    transforms.Resize(TRAIN_RESIZE, interpolation=resize_interpolation),
     transforms.CenterCrop(IMAGE_SIZE),
     transforms.ToTensor(),
     transforms.Normalize([0.5]*3, [0.5]*3)
 ])
 
-train_samples = build_real_training_sample(MAX_SAMPLES=MAX_REAL_TRAIN_SAMPLES)
+def split_real_samples(samples, eval_split):
+    if not 0 <= eval_split < 1:
+        raise ValueError("GAN_EVAL_SPLIT must be in the range [0, 1).")
+    if len(samples) < 2 or eval_split == 0:
+        return samples, samples
+
+    eval_count = max(1, int(len(samples) * eval_split))
+    eval_count = min(eval_count, len(samples) - 1)
+    eval_samples = samples[:eval_count]
+    train_samples = samples[eval_count:]
+    return train_samples, eval_samples
+
+
+all_real_samples = build_real_training_sample(
+    MAX_SAMPLES=MAX_REAL_TRAIN_SAMPLES,
+    SHUFFLE=True,
+)
+train_samples, eval_samples = split_real_samples(all_real_samples, EVAL_SPLIT)
+eval_num_samples = min(EVAL_NUM_SAMPLES, len(eval_samples))
+
+print(
+    f"GAN split -> Train: {len(train_samples)} | Eval: {len(eval_samples)} | "
+    f"metric_samples={eval_num_samples}"
+)
 
 train_dataset = ImageDataset(train_samples, transform=train_transform)
-real_eval_dataset = ImageDataset(train_samples, transform=eval_transform)
+real_eval_dataset = ImageDataset(eval_samples, transform=eval_transform)
 
 train_loader = DataLoader(
     train_dataset,
@@ -204,13 +243,23 @@ def add_instance_noise(imgs, std):
     noisy_imgs = imgs + torch.randn_like(imgs) * std
     return torch.clamp(noisy_imgs, -1.0, 1.0)
 
+
+def get_instance_noise_std(epoch_idx):
+    if INSTANCE_NOISE_DECAY_EPOCHS is None or INSTANCE_NOISE_DECAY_EPOCHS <= 1:
+        return INSTANCE_NOISE_FINAL_STD
+
+    progress = min(epoch_idx / (INSTANCE_NOISE_DECAY_EPOCHS - 1), 1.0)
+    return INSTANCE_NOISE_STD + progress * (INSTANCE_NOISE_FINAL_STD - INSTANCE_NOISE_STD)
+
 # --- Generator ---
 class Generator(nn.Module):
     def __init__(self):
         super().__init__()
         # 4 transposed convs: 4→8→16→32→64 for 64x64 output
         self.net = nn.Sequential(
-            nn.ConvTranspose2d(LATENT_DIM, 256, 4, 1, 0, bias=False),
+            nn.ConvTranspose2d(LATENT_DIM, 512, 4, 1, 0, bias=False),
+            nn.BatchNorm2d(512), nn.ReLU(True),
+            nn.ConvTranspose2d(512, 256, 4, 2, 1, bias=False),
             nn.BatchNorm2d(256), nn.ReLU(True),
             nn.ConvTranspose2d(256, 128, 4, 2, 1, bias=False),
             nn.BatchNorm2d(128), nn.ReLU(True),
@@ -218,7 +267,9 @@ class Generator(nn.Module):
             nn.BatchNorm2d(64), nn.ReLU(True),
             nn.ConvTranspose2d(64, 32, 4, 2, 1, bias=False),
             nn.BatchNorm2d(32), nn.ReLU(True),
-            nn.ConvTranspose2d(32, 3, 4, 2, 1, bias=False),
+            nn.Conv2d(32, 32, 3, 1, 1, bias=False),
+            nn.BatchNorm2d(32), nn.ReLU(True),
+            nn.Conv2d(32, 3, 3, 1, 1, bias=False),
             nn.Tanh()
         )
     def forward(self, x): return self.net(x)
@@ -269,6 +320,7 @@ history = {"D": [], "G": []}
 for epoch in range(EPOCHS):
     torch.cuda.empty_cache()
     epoch_loss_D, epoch_loss_G, n_batches = 0.0, 0.0, 0
+    current_instance_noise_std = get_instance_noise_std(epoch)
 
     for real_imgs in train_loader:
         real_imgs = real_imgs.to(DEVICE)
@@ -281,8 +333,8 @@ for epoch in range(EPOCHS):
         for _ in range(N_CRITIC):
             noise     = torch.randn(b, LATENT_DIM, 1, 1, device=DEVICE)
             fake_imgs = G(noise).detach()
-            real_imgs_d = add_instance_noise(real_imgs, INSTANCE_NOISE_STD)
-            fake_imgs_d = add_instance_noise(fake_imgs, INSTANCE_NOISE_STD)
+            real_imgs_d = add_instance_noise(real_imgs, current_instance_noise_std)
+            fake_imgs_d = add_instance_noise(fake_imgs, current_instance_noise_std)
 
             gp     = gradient_penalty(D, real_imgs_d, fake_imgs_d, DEVICE)
             loss_D = (
@@ -298,7 +350,7 @@ for epoch in range(EPOCHS):
         # --- Train Generator once ---
         noise  = torch.randn(b, LATENT_DIM, 1, 1, device=DEVICE)
         gen_imgs = G(noise)
-        gen_imgs_d = add_instance_noise(gen_imgs, INSTANCE_NOISE_STD)
+        gen_imgs_d = add_instance_noise(gen_imgs, current_instance_noise_std)
         loss_G = -torch.mean(D(gen_imgs_d))
 
         opt_G.zero_grad()
@@ -312,7 +364,10 @@ for epoch in range(EPOCHS):
     history["D"].append(epoch_loss_D / n_batches)
     history["G"].append(epoch_loss_G / n_batches)
 
-    print(f"Epoch {epoch+1} | D Loss: {history['D'][-1]:.4f} | G Loss: {history['G'][-1]:.4f}")
+    print(
+        f"Epoch {epoch+1} | D Loss: {history['D'][-1]:.4f} | "
+        f"G Loss: {history['G'][-1]:.4f} | Noise Std: {current_instance_noise_std:.4f}"
+    )
     if (epoch + 1) % SAVE_EVERY == 0:
         save_generated_images(G, epoch=epoch + 1, output_dir=OUTPUT_DIR)
 
@@ -556,6 +611,6 @@ else:
         real_eval_loader,
         latent_dim  = LATENT_DIM,
         device      = DEVICE,
-        num_samples = EVAL_NUM_SAMPLES
+        num_samples = eval_num_samples
     )
 
