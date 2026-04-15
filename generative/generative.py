@@ -57,10 +57,9 @@ def get_env_float(name, default=None):
 torch.backends.cudnn.benchmark = True  # Enable for faster training
 
 IMAGE_SIZE = 64  # Smaller = faster
-TRAIN_RESIZE = get_env_int("GAN_TRAIN_RESIZE", IMAGE_SIZE + 8)
 BATCH_SIZE = get_env_int("GAN_BATCH_SIZE", 64)
 LATENT_DIM = 100
-EPOCHS = get_env_int("GAN_EPOCHS", 500)
+EPOCHS = get_env_int("GAN_EPOCHS", 200)
 SAVE_EVERY = get_env_int("GAN_SAVE_EVERY", 2)   # Save images every N epochs
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 MAX_REAL_TRAIN_SAMPLES = get_env_int("GAN_MAX_REAL_TRAIN_SAMPLES")
@@ -69,17 +68,25 @@ EVAL_SPLIT = get_env_float("GAN_EVAL_SPLIT", 0.15)
 DEFAULT_NUM_WORKERS = 0 if os.name == "nt" else 4
 NUM_WORKERS = get_env_int("GAN_NUM_WORKERS", DEFAULT_NUM_WORKERS)
 SEED = get_env_int("GAN_SEED", 42)
-RUN_NAME = os.getenv("GAN_RUN_NAME", "final_test_500")
+RUN_NAME = os.getenv("GAN_RUN_NAME", "new_run").strip()
 USE_HORIZONTAL_FLIP = os.getenv("GAN_USE_HORIZONTAL_FLIP", "0") == "1"
 SKIP_EVAL = os.getenv("GAN_SKIP_EVAL", "0") == "1"
+TRAIN_CROP_MODE = os.getenv("GAN_TRAIN_CROP_MODE", "center").strip().lower()
+TRAIN_RESIZE_DEFAULT = IMAGE_SIZE if TRAIN_CROP_MODE == "center" else IMAGE_SIZE + 8
+TRAIN_RESIZE = get_env_int("GAN_TRAIN_RESIZE", TRAIN_RESIZE_DEFAULT)
+GEN_VARIANT = os.getenv("GAN_GEN_VARIANT", "wide").strip().lower()
 LR_G = float(os.getenv("GAN_LR_G", "0.0001"))
-LR_D = float(os.getenv("GAN_LR_D", "0.00005"))
+LR_D = float(os.getenv("GAN_LR_D", "0.0001"))
 LAMBDA_GP = get_env_int("GAN_LAMBDA_GP", 10)
-N_CRITIC = get_env_int("GAN_N_CRITIC", 2)
+N_CRITIC = get_env_int("GAN_N_CRITIC", 3)
 DISC_SPECTRAL_NORM = os.getenv("GAN_DISC_SPECTRAL_NORM", "0") == "1"
-INSTANCE_NOISE_STD = float(os.getenv("GAN_INSTANCE_NOISE_STD", "0.02"))
+INSTANCE_NOISE_STD = float(os.getenv("GAN_INSTANCE_NOISE_STD", "0.01"))
 INSTANCE_NOISE_FINAL_STD = get_env_float("GAN_INSTANCE_NOISE_FINAL_STD", 0.0)
 INSTANCE_NOISE_DECAY_EPOCHS = get_env_int("GAN_INSTANCE_NOISE_DECAY_EPOCHS", min(100, EPOCHS))
+INSTANCE_NOISE_ON_G = os.getenv("GAN_INSTANCE_NOISE_ON_G", "0") == "1"
+FIXED_PREVIEW = os.getenv("GAN_FIXED_PREVIEW", "1") == "1"
+PREVIEW_SEED = get_env_int("GAN_PREVIEW_SEED", 123)
+PREVIEW_NUM_IMAGES = get_env_int("GAN_PREVIEW_NUM_IMAGES", 16)
 OUTPUT_DIR = SCRIPT_DIR / "outputs" / RUN_NAME
 CHECKPOINT_PATH = SCRIPT_DIR / "checkpoints" / f"{RUN_NAME}.pt"
 
@@ -92,19 +99,28 @@ if torch.cuda.is_available():
 print(
     f"Run config -> samples={MAX_REAL_TRAIN_SAMPLES or 'all'} | "
     f"epochs={EPOCHS} | batch={BATCH_SIZE} | eval_samples={EVAL_NUM_SAMPLES} | "
-    f"hflip={USE_HORIZONTAL_FLIP} | n_critic={N_CRITIC} | "
+    f"hflip={USE_HORIZONTAL_FLIP} | crop={TRAIN_CROP_MODE} | "
+    f"n_critic={N_CRITIC} | gen={GEN_VARIANT} | "
     f"lr_g={LR_G} | lr_d={LR_D} | sn={DISC_SPECTRAL_NORM} | "
     f"noise_std={INSTANCE_NOISE_STD}->{INSTANCE_NOISE_FINAL_STD} | "
     f"noise_decay_epochs={INSTANCE_NOISE_DECAY_EPOCHS} | "
-    f"train_resize={TRAIN_RESIZE} | eval_split={EVAL_SPLIT} | "
+    f"noise_on_g={INSTANCE_NOISE_ON_G} | train_resize={TRAIN_RESIZE} | "
+    f"eval_split={EVAL_SPLIT} | fixed_preview={FIXED_PREVIEW} | "
     f"skip_eval={SKIP_EVAL} | run={RUN_NAME}"
 )
 
 # --- Data Loading ---
 resize_interpolation = transforms.InterpolationMode.BICUBIC
+if TRAIN_CROP_MODE == "random":
+    train_crop_transform = transforms.RandomCrop(IMAGE_SIZE)
+elif TRAIN_CROP_MODE == "center":
+    train_crop_transform = transforms.CenterCrop(IMAGE_SIZE)
+else:
+    raise ValueError("GAN_TRAIN_CROP_MODE must be either 'center' or 'random'.")
+
 train_transform_steps = [
     transforms.Resize(TRAIN_RESIZE, interpolation=resize_interpolation),
-    transforms.RandomCrop(IMAGE_SIZE),
+    train_crop_transform,
 ]
 if USE_HORIZONTAL_FLIP:
     train_transform_steps.append(transforms.RandomHorizontalFlip())
@@ -172,6 +188,18 @@ real_eval_loader = DataLoader(
 import matplotlib.pyplot as plt
 import torchvision.utils as vutils
 
+def build_preview_noise(num_images=16, latent_dim=LATENT_DIM, seed=123, device=DEVICE):
+    preview_generator = torch.Generator()
+    preview_generator.manual_seed(seed)
+    return torch.randn(num_images, latent_dim, 1, 1, generator=preview_generator).to(device)
+
+
+PREVIEW_NOISE = (
+    build_preview_noise(PREVIEW_NUM_IMAGES, LATENT_DIM, PREVIEW_SEED, DEVICE)
+    if FIXED_PREVIEW else None
+)
+
+
 def show_generated_images(G, num_images=16, latent_dim=LATENT_DIM, device=DEVICE):
     G.eval()
     with torch.no_grad():
@@ -193,12 +221,23 @@ def show_generated_images(G, num_images=16, latent_dim=LATENT_DIM, device=DEVICE
 import os
 import torchvision.utils as vutils
 
-def save_generated_images(G, epoch, output_dir="outputs", num_images=16, latent_dim=LATENT_DIM, device=DEVICE):
+def save_generated_images(
+    G,
+    epoch,
+    output_dir="outputs",
+    num_images=16,
+    latent_dim=LATENT_DIM,
+    device=DEVICE,
+    fixed_noise=None,
+):
     os.makedirs(output_dir, exist_ok=True)
 
     G.eval()
     with torch.no_grad():
-        noise = torch.randn(num_images, latent_dim, 1, 1).to(device)
+        if fixed_noise is None:
+            noise = torch.randn(num_images, latent_dim, 1, 1).to(device)
+        else:
+            noise = fixed_noise[:num_images].to(device)
         fake_imgs = G(noise)
 
     # Denormalize [-1,1] → [0,1]
@@ -256,22 +295,40 @@ class Generator(nn.Module):
     def __init__(self):
         super().__init__()
         # 4 transposed convs: 4→8→16→32→64 for 64x64 output
-        self.net = nn.Sequential(
-            nn.ConvTranspose2d(LATENT_DIM, 512, 4, 1, 0, bias=False),
-            nn.BatchNorm2d(512), nn.ReLU(True),
-            nn.ConvTranspose2d(512, 256, 4, 2, 1, bias=False),
-            nn.BatchNorm2d(256), nn.ReLU(True),
-            nn.ConvTranspose2d(256, 128, 4, 2, 1, bias=False),
-            nn.BatchNorm2d(128), nn.ReLU(True),
-            nn.ConvTranspose2d(128, 64, 4, 2, 1, bias=False),
-            nn.BatchNorm2d(64), nn.ReLU(True),
-            nn.ConvTranspose2d(64, 32, 4, 2, 1, bias=False),
-            nn.BatchNorm2d(32), nn.ReLU(True),
-            nn.Conv2d(32, 32, 3, 1, 1, bias=False),
-            nn.BatchNorm2d(32), nn.ReLU(True),
-            nn.Conv2d(32, 3, 3, 1, 1, bias=False),
-            nn.Tanh()
-        )
+        if GEN_VARIANT == "small":
+            layers = [
+                nn.ConvTranspose2d(LATENT_DIM, 256, 4, 1, 0, bias=False),
+                nn.BatchNorm2d(256), nn.ReLU(True),
+                nn.ConvTranspose2d(256, 128, 4, 2, 1, bias=False),
+                nn.BatchNorm2d(128), nn.ReLU(True),
+                nn.ConvTranspose2d(128, 64, 4, 2, 1, bias=False),
+                nn.BatchNorm2d(64), nn.ReLU(True),
+                nn.ConvTranspose2d(64, 32, 4, 2, 1, bias=False),
+                nn.BatchNorm2d(32), nn.ReLU(True),
+                nn.ConvTranspose2d(32, 3, 4, 2, 1, bias=False),
+                nn.Tanh(),
+            ]
+        elif GEN_VARIANT == "wide":
+            layers = [
+                nn.ConvTranspose2d(LATENT_DIM, 512, 4, 1, 0, bias=False),
+                nn.BatchNorm2d(512), nn.ReLU(True),
+                nn.ConvTranspose2d(512, 256, 4, 2, 1, bias=False),
+                nn.BatchNorm2d(256), nn.ReLU(True),
+                nn.ConvTranspose2d(256, 128, 4, 2, 1, bias=False),
+                nn.BatchNorm2d(128), nn.ReLU(True),
+                nn.ConvTranspose2d(128, 64, 4, 2, 1, bias=False),
+                nn.BatchNorm2d(64), nn.ReLU(True),
+                nn.ConvTranspose2d(64, 32, 4, 2, 1, bias=False),
+                nn.BatchNorm2d(32), nn.ReLU(True),
+                nn.Conv2d(32, 32, 3, 1, 1, bias=False),
+                nn.BatchNorm2d(32), nn.ReLU(True),
+                nn.Conv2d(32, 3, 3, 1, 1, bias=False),
+                nn.Tanh(),
+            ]
+        else:
+            raise ValueError("GAN_GEN_VARIANT must be either 'small' or 'wide'.")
+
+        self.net = nn.Sequential(*layers)
     def forward(self, x): return self.net(x)
 
 # --- Discriminator ---
@@ -350,7 +407,10 @@ for epoch in range(EPOCHS):
         # --- Train Generator once ---
         noise  = torch.randn(b, LATENT_DIM, 1, 1, device=DEVICE)
         gen_imgs = G(noise)
-        gen_imgs_d = add_instance_noise(gen_imgs, current_instance_noise_std)
+        gen_imgs_d = (
+            add_instance_noise(gen_imgs, current_instance_noise_std)
+            if INSTANCE_NOISE_ON_G else gen_imgs
+        )
         loss_G = -torch.mean(D(gen_imgs_d))
 
         opt_G.zero_grad()
@@ -369,7 +429,13 @@ for epoch in range(EPOCHS):
         f"G Loss: {history['G'][-1]:.4f} | Noise Std: {current_instance_noise_std:.4f}"
     )
     if (epoch + 1) % SAVE_EVERY == 0:
-        save_generated_images(G, epoch=epoch + 1, output_dir=OUTPUT_DIR)
+        save_generated_images(
+            G,
+            epoch=epoch + 1,
+            output_dir=OUTPUT_DIR,
+            num_images=PREVIEW_NUM_IMAGES,
+            fixed_noise=PREVIEW_NOISE,
+        )
 
 # --- Save models after training ---
 os.makedirs(CHECKPOINT_PATH.parent, exist_ok=True)
