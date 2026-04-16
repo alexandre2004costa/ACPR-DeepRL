@@ -32,6 +32,7 @@ print(f"Using device: {device}")
 SCRIPT_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = SCRIPT_DIR.parent
 sys.path.append(str(PROJECT_ROOT))
+import utils as utils_module
 from utils import *
 import torch
 import torch.nn as nn
@@ -59,19 +60,20 @@ torch.backends.cudnn.benchmark = True  # Enable for faster training
 IMAGE_SIZE = 64  # Smaller = faster
 BATCH_SIZE = get_env_int("GAN_BATCH_SIZE", 64)
 LATENT_DIM = 100
-EPOCHS = get_env_int("GAN_EPOCHS", 200)
+# Defaults below mirror the facezoom_finaltest200style comparison run.
+EPOCHS = get_env_int("GAN_EPOCHS", 50)
 SAVE_EVERY = get_env_int("GAN_SAVE_EVERY", 2)   # Save images every N epochs
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 MAX_REAL_TRAIN_SAMPLES = get_env_int("GAN_MAX_REAL_TRAIN_SAMPLES")
 EVAL_NUM_SAMPLES = get_env_int("GAN_EVAL_SAMPLES", 30000)
-EVAL_SPLIT = get_env_float("GAN_EVAL_SPLIT", 0.15)
+EVAL_SPLIT = get_env_float("GAN_EVAL_SPLIT", 0.0)
 DEFAULT_NUM_WORKERS = 0 if os.name == "nt" else 4
 NUM_WORKERS = get_env_int("GAN_NUM_WORKERS", DEFAULT_NUM_WORKERS)
 SEED = get_env_int("GAN_SEED", 42)
-RUN_NAME = os.getenv("GAN_RUN_NAME", "new_run").strip()
+RUN_NAME = os.getenv("GAN_RUN_NAME", "facezoom_newPersonalTest_50").strip()
 USE_HORIZONTAL_FLIP = os.getenv("GAN_USE_HORIZONTAL_FLIP", "0") == "1"
-SKIP_EVAL = os.getenv("GAN_SKIP_EVAL", "0") == "1"
-TRAIN_CROP_MODE = os.getenv("GAN_TRAIN_CROP_MODE", "center").strip().lower()
+SKIP_EVAL = os.getenv("GAN_SKIP_EVAL", "1") == "1"
+TRAIN_CROP_MODE = os.getenv("GAN_TRAIN_CROP_MODE", "random").strip().lower()
 TRAIN_RESIZE_DEFAULT = IMAGE_SIZE if TRAIN_CROP_MODE == "center" else IMAGE_SIZE + 8
 TRAIN_RESIZE = get_env_int("GAN_TRAIN_RESIZE", TRAIN_RESIZE_DEFAULT)
 GEN_VARIANT = os.getenv("GAN_GEN_VARIANT", "wide").strip().lower()
@@ -80,15 +82,22 @@ LR_D = float(os.getenv("GAN_LR_D", "0.0001"))
 LAMBDA_GP = get_env_int("GAN_LAMBDA_GP", 10)
 N_CRITIC = get_env_int("GAN_N_CRITIC", 3)
 DISC_SPECTRAL_NORM = os.getenv("GAN_DISC_SPECTRAL_NORM", "0") == "1"
-INSTANCE_NOISE_STD = float(os.getenv("GAN_INSTANCE_NOISE_STD", "0.01"))
+INSTANCE_NOISE_STD = float(os.getenv("GAN_INSTANCE_NOISE_STD", "0.02"))
 INSTANCE_NOISE_FINAL_STD = get_env_float("GAN_INSTANCE_NOISE_FINAL_STD", 0.0)
 INSTANCE_NOISE_DECAY_EPOCHS = get_env_int("GAN_INSTANCE_NOISE_DECAY_EPOCHS", min(100, EPOCHS))
 INSTANCE_NOISE_ON_G = os.getenv("GAN_INSTANCE_NOISE_ON_G", "0") == "1"
 FIXED_PREVIEW = os.getenv("GAN_FIXED_PREVIEW", "1") == "1"
 PREVIEW_SEED = get_env_int("GAN_PREVIEW_SEED", 123)
 PREVIEW_NUM_IMAGES = get_env_int("GAN_PREVIEW_NUM_IMAGES", 16)
+REAL_DATA_SUBDIR = os.getenv("GAN_REAL_DATA_SUBDIR", "wiki_facezoom").strip()
+REAL_DATA_DIR = PROJECT_ROOT / "data" / REAL_DATA_SUBDIR
 OUTPUT_DIR = SCRIPT_DIR / "outputs" / RUN_NAME
 CHECKPOINT_PATH = SCRIPT_DIR / "checkpoints" / f"{RUN_NAME}.pt"
+
+if not REAL_DATA_DIR.exists():
+    raise FileNotFoundError(f"Real image directory does not exist: {REAL_DATA_DIR}")
+
+utils_module.REAL_DIR = str(REAL_DATA_DIR)
 
 random.seed(SEED)
 np.random.seed(SEED)
@@ -97,6 +106,7 @@ if torch.cuda.is_available():
     torch.cuda.manual_seed_all(SEED)
 
 print(
+    f"Real data -> dir={REAL_DATA_SUBDIR} | "
     f"Run config -> samples={MAX_REAL_TRAIN_SAMPLES or 'all'} | "
     f"epochs={EPOCHS} | batch={BATCH_SIZE} | eval_samples={EVAL_NUM_SAMPLES} | "
     f"hflip={USE_HORIZONTAL_FLIP} | crop={TRAIN_CROP_MODE} | "
