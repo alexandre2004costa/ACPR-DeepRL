@@ -1,7 +1,13 @@
 import os
 import sys
 import io
-sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+
+try:
+    # This will work in a normal terminal
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+except AttributeError:
+    # This catches the error in Jupyter and gracefully ignores it
+    pass
 
 import random
 import numpy as np
