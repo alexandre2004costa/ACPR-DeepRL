@@ -43,13 +43,16 @@ def collect_image_paths(folder, label, max_samples=None):
 
 def build_sample(SAMPLES_PER_CLASS=1000, TEST_SPLIT=0.15, VAL_SPLIT=0.15):
     real_samples = collect_image_paths(REAL_DIR, label=0, max_samples=SAMPLES_PER_CLASS)
-    # Distribute fake quota equally across the 3 generators
-    per_gen = SAMPLES_PER_CLASS // 3
-    fake_samples = (
-        collect_image_paths(FAKE_DIR_SD15,    label=1, max_samples=per_gen) +
-        collect_image_paths(FAKE_DIR_INPAINT, label=1, max_samples=per_gen) +
-        collect_image_paths(FAKE_DIR_INSIGHT, label=1, max_samples=per_gen)
-    )
+    # Distribute fake quota across the 3 generators while preserving the exact total.
+    base_quota, remainder = divmod(SAMPLES_PER_CLASS, 3)
+    fake_quotas = [base_quota] * 3
+    for idx in range(remainder):
+        fake_quotas[idx] += 1
+
+    fake_dirs = [FAKE_DIR_SD15, FAKE_DIR_INPAINT, FAKE_DIR_INSIGHT]
+    fake_samples = []
+    for fake_dir, quota in zip(fake_dirs, fake_quotas):
+        fake_samples.extend(collect_image_paths(fake_dir, label=1, max_samples=quota))
 
     all_samples = real_samples + fake_samples
     random.shuffle(all_samples)

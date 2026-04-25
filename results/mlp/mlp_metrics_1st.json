@@ -1,0 +1,31 @@
+{
+  "recorded_at_utc": "2026-04-25T17:17:08.849591+00:00",
+  "run_index": 1,
+  "run_label": "1st",
+  "run_notes": "Baseline MLP without augmentation; full 30k real and 30k fake sample budget.",
+  "artifacts": {
+    "model": "best_mlp_1st.pth",
+    "training_curves": "mlp_training_curves_1st.png",
+    "confusion_matrix": "mlp_confusion_matrix_1st.png",
+    "metrics": "mlp_metrics_1st.json"
+  },
+  "config": {
+    "samples_per_class": 30000,
+    "img_size": 128,
+    "batch_size": 64,
+    "epochs": 10,
+    "learning_rate": 0.001,
+    "val_split": 0.15,
+    "test_split": 0.15
+  },
+  "metrics": {
+    "test_accuracy": 0.6035555555555555,
+    "auc_roc": 0.6325583858745505,
+    "macro_f1": 0.5944854670673252,
+    "weighted_f1": 0.5945528525687237,
+    "real_precision": 0.5802088683444616,
+    "real_recall": 0.7522752497225306,
+    "fake_precision": 0.6467236467236467,
+    "fake_recall": 0.4545050055617353
+  }
+}

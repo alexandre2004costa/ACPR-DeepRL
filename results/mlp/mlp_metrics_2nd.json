@@ -1,0 +1,31 @@
+{
+  "recorded_at_utc": "2026-04-25T17:36:10.054665+00:00",
+  "run_index": 2,
+  "run_label": "2nd",
+  "run_notes": "MLP without horizontal flip on train and imageNet norm",
+  "artifacts": {
+    "model": "best_mlp_2nd.pth",
+    "training_curves": "mlp_training_curves_2nd.png",
+    "confusion_matrix": "mlp_confusion_matrix_2nd.png",
+    "metrics": "mlp_metrics_2nd.json"
+  },
+  "config": {
+    "samples_per_class": 30000,
+    "img_size": 128,
+    "batch_size": 64,
+    "epochs": 10,
+    "learning_rate": 0.001,
+    "val_split": 0.15,
+    "test_split": 0.15
+  },
+  "metrics": {
+    "test_accuracy": 0.5993333333333334,
+    "auc_roc": 0.6324031758063899,
+    "macro_f1": 0.5938471815166954,
+    "weighted_f1": 0.5938996303868352,
+    "real_precision": 0.5811225410575709,
+    "real_recall": 0.7147613762486127,
+    "fake_precision": 0.6285053483665799,
+    "fake_recall": 0.48364849833147944
+  }
+}

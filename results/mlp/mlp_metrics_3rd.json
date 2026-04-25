@@ -1,0 +1,33 @@
+{
+  "recorded_at_utc": "2026-04-25T18:38:53.280444+00:00",
+  "run_index": 3,
+  "run_label": "3rd",
+  "run_notes": "MLP with stronger augmentation and explanation maps (saliency + occlusion).",
+  "artifacts": {
+    "model": "best_mlp_3rd.pth",
+    "training_curves": "mlp_training_curves_3rd.png",
+    "confusion_matrix": "mlp_confusion_matrix_3rd.png",
+    "metrics": "mlp_metrics_3rd.json",
+    "explanations": "mlp_explanations_3rd.png"
+  },
+  "config": {
+    "samples_per_class": 30000,
+    "img_size": 128,
+    "batch_size": 64,
+    "epochs": 10,
+    "learning_rate": 0.001,
+    "val_split": 0.15,
+    "test_split": 0.15,
+    "augmentations": "RandomResizedCrop, horizontal flip, rotation, affine shift/scale, color jitter, autocontrast, gaussian blur"
+  },
+  "metrics": {
+    "test_accuracy": 0.5888888888888889,
+    "auc_roc": 0.6264262795386167,
+    "macro_f1": 0.5879657490404055,
+    "weighted_f1": 0.5879440790909106,
+    "real_precision": 0.5989186532317523,
+    "real_recall": 0.5409544950055494,
+    "fake_precision": 0.5806124518353275,
+    "fake_recall": 0.6369299221357063
+  }
+}

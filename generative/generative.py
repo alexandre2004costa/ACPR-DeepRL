@@ -29,8 +29,22 @@ print(f"Using device: {device}")
 # In[24]:
 
 
-SCRIPT_DIR = Path(__file__).resolve().parent
-PROJECT_ROOT = SCRIPT_DIR.parent
+def find_project_root(start: Path) -> Path:
+    for candidate in (start, *start.parents):
+        if (candidate / "utils.py").exists():
+            return candidate
+    raise FileNotFoundError(f"Could not locate project root from: {start}")
+
+
+try:
+    SCRIPT_DIR = Path(__file__).resolve().parent
+except NameError:
+    SCRIPT_DIR = Path.cwd()
+
+PROJECT_ROOT = find_project_root(SCRIPT_DIR)
+if SCRIPT_DIR == PROJECT_ROOT:
+    SCRIPT_DIR = PROJECT_ROOT / "generative"
+
 sys.path.append(str(PROJECT_ROOT))
 import utils as utils_module
 from utils import *
@@ -689,4 +703,3 @@ else:
         device      = DEVICE,
         num_samples = eval_num_samples
     )
-
