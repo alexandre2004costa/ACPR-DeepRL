@@ -37,3 +37,22 @@ Went from CrossEntropyLoss to BCEWithLogitsLoss and switched from resnet18 to re
 ![cm](cnn_confusion_matrix_5th.png)
 
 ![tc](cnn_training_curves_5th.png)
+
+## 6 try:
+
+30 000 samples 128 img size
+
+![cm](cnn_confusion_matrix_6th.png)
+
+![tc](cnn_training_curves_6th.png)
+
+── Test Set Results ──────────────────────────
+              
+              precision    recall  f1-score   support
+
+        Real       0.98      0.98      0.98      4505
+        Fake       0.98      0.98      0.98      4495
+        accuracy                       0.98      9000
+        macro_avg  0.98      0.98      0.98      9000
+    weighted_avg   0.98      0.98      0.98      9000
+    AUC-ROC: 0.9980
