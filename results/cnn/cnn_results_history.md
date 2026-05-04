@@ -57,3 +57,34 @@ Went from CrossEntropyLoss to BCEWithLogitsLoss and switched from resnet18 to re
     weighted_avg   0.98      0.98      0.98      9000
 
 
+## Run 7 (7th)
+Added data augmentation:
+RandomJPEGCompression(40–95, p=0.5)	Most impactful for deepfakes: real online images are re-compressed constantly; this stops the model relying on compression artifact differences between your clean real vs generated fake images
+RandomRotation(10°)	Faces rarely appear perfectly upright in the wild
+ColorJitter(p=0.5)	Fakes often have subtle color shifts; robustness here forces texture-based features
+RandomGrayscale(p=0.05)	Rare but forces the model to occasionally rely on structure/texture, not color
+GaussianBlur(p=0.2)	Robustness to slight blurring from sharing/re-encoding
+RandomErasing(p=0.2)	Prevents over-reliance on any single region
+
+RegNet_Y_800MF fine-tune, 128x128, mode=all_sources.
+- Recorded at: 2026-05-04T18:33:03.788842+00:00
+- Samples per class: 30000
+- Image size: 128
+- Batch size: 128
+- Epochs: 10
+- Learning rate: 0.001
+- Test accuracy: 0.8048
+- AUC-ROC: 0.9001
+- Macro F1: 0.8012
+- Weighted F1: 0.8012
+- Metrics file: [cnn_metrics_7th.json](cnn_metrics_7th.json)
+
+![Training curves](cnn_training_curves_7th.png)
+
+![Confusion matrix](cnn_confusion_matrix_7th.png)
+
+- Explanations: [cnn_explanations_7th.png](cnn_explanations_7th.png)
+
+![explanations](cnn_explanations_7th.png)
+
+
