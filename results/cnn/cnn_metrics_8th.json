@@ -1,0 +1,35 @@
+{
+  "recorded_at_utc": "2026-05-04T19:41:18.259756+00:00",
+  "run_index": 8,
+  "run_label": "8th",
+  "run_notes": "RegNet_Y_800MF fine-tune, 128x128, mode=all_sources, aug=minimal_aug.",
+  "artifacts": {
+    "model": "best_cnn_8th.pth",
+    "training_curves": "cnn_training_curves_8th.png",
+    "confusion_matrix": "cnn_confusion_matrix_8th.png",
+    "metrics": "cnn_metrics_8th.json",
+    "explanations": "cnn_explanations_8th.png"
+  },
+  "config": {
+    "samples_per_class": 30000,
+    "img_size": 128,
+    "batch_size": 128,
+    "epochs": 10,
+    "learning_rate": 0.001,
+    "val_split": 0.15,
+    "test_split": 0.15,
+    "held_out_source": "None",
+    "model": "RegNet_Y_800MF",
+    "augmentations": "minimal"
+  },
+  "metrics": {
+    "test_accuracy": 0.9764444444444444,
+    "auc_roc": 0.9979620468667245,
+    "macro_f1": 0.9764444153634757,
+    "weighted_f1": 0.9764444444444444,
+    "real_precision": 0.9764705882352941,
+    "real_recall": 0.9764705882352941,
+    "fake_precision": 0.9764182424916574,
+    "fake_recall": 0.9764182424916574
+  }
+}
