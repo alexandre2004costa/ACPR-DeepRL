@@ -28,6 +28,12 @@ FAKE_DIR_SD15    = os.path.join(DATA_DIR, "text2img")
 FAKE_DIR_INPAINT = os.path.join(DATA_DIR, "inpainting")
 FAKE_DIR_INSIGHT = os.path.join(DATA_DIR, "insight")
 
+FAKE_SOURCES = {
+    "sd15":    FAKE_DIR_SD15,
+    "inpaint": FAKE_DIR_INPAINT,
+    "insight": FAKE_DIR_INSIGHT,
+}
+
 
 def collect_image_paths(folder, label, max_samples=None):
     """Return list of (filepath, label) tuples from a folder and its subfolders."""
@@ -67,6 +73,90 @@ def build_sample(SAMPLES_PER_CLASS=1000, TEST_SPLIT=0.15, VAL_SPLIT=0.15):
     test_samples  = all_samples[n_train + n_val:]
 
     print(f"Dataset split → Train: {len(train_samples)} | Val: {len(val_samples)} | Test: {len(test_samples)}")
+    return train_samples, val_samples, test_samples
+
+
+def build_sample_custom(
+    SAMPLES_PER_CLASS=1000,
+    TEST_SPLIT=0.15,
+    VAL_SPLIT=0.15,
+    include_sources=None,
+    held_out_source=None,
+):
+    """
+    Flexible loader for ablation and generalization experiments.
+
+    include_sources : list of keys from FAKE_SOURCES to use as fakes,
+                      e.g. ["sd15", "inpaint"]. None uses all three.
+    held_out_source : one key excluded from train/val entirely; its images
+                      become the fake half of the test set so you can measure
+                      cross-generator generalization. e.g. "insight".
+    """
+    valid = set(FAKE_SOURCES)
+    active = list(include_sources) if include_sources is not None else list(FAKE_SOURCES)
+
+    unknown = set(active) - valid
+    if unknown:
+        raise ValueError(f"Unknown sources {unknown}. Valid keys: {valid}")
+    if held_out_source is not None and held_out_source not in valid:
+        raise ValueError(f"held_out_source '{held_out_source}' not in {valid}")
+
+    train_sources = [s for s in active if s != held_out_source]
+
+    # ── Real images (always split 3-way) ────────────────────────────────────
+    real_all = collect_image_paths(REAL_DIR, label=0, max_samples=SAMPLES_PER_CLASS)
+    random.shuffle(real_all)
+    n_real_test = int(len(real_all) * TEST_SPLIT)
+    n_real_val  = int(len(real_all) * VAL_SPLIT)
+    real_test  = real_all[:n_real_test]
+    real_val   = real_all[n_real_test : n_real_test + n_real_val]
+    real_train = real_all[n_real_test + n_real_val :]
+
+    # ── Fake images ──────────────────────────────────────────────────────────
+    if held_out_source:
+        # Training fakes split only into train/val (no test leakage from these)
+        fake_train, fake_val = [], []
+        if train_sources:
+            base, rem = divmod(SAMPLES_PER_CLASS, len(train_sources))
+            quotas = [base + (1 if i < rem else 0) for i in range(len(train_sources))]
+            for key, quota in zip(train_sources, quotas):
+                imgs = collect_image_paths(FAKE_SOURCES[key], label=1, max_samples=quota)
+                random.shuffle(imgs)
+                n_val_k = int(len(imgs) * VAL_SPLIT)
+                fake_val   += imgs[:n_val_k]
+                fake_train += imgs[n_val_k:]
+
+        # Test fakes come exclusively from the held-out source, balanced vs real_test
+        fake_test = collect_image_paths(
+            FAKE_SOURCES[held_out_source], label=1, max_samples=n_real_test
+        )
+    else:
+        # Standard 3-way split: pool all active fakes, shuffle, split
+        base, rem = divmod(SAMPLES_PER_CLASS, len(train_sources))
+        quotas = [base + (1 if i < rem else 0) for i in range(len(train_sources))]
+        all_fakes = []
+        for key, quota in zip(train_sources, quotas):
+            all_fakes += collect_image_paths(FAKE_SOURCES[key], label=1, max_samples=quota)
+        random.shuffle(all_fakes)
+        n_fake_test = int(len(all_fakes) * TEST_SPLIT)
+        n_fake_val  = int(len(all_fakes) * VAL_SPLIT)
+        fake_test  = all_fakes[:n_fake_test]
+        fake_val   = all_fakes[n_fake_test : n_fake_test + n_fake_val]
+        fake_train = all_fakes[n_fake_test + n_fake_val :]
+
+    train_samples = real_train + fake_train
+    val_samples   = real_val   + fake_val
+    test_samples  = real_test  + fake_test
+
+    random.shuffle(train_samples)
+    random.shuffle(val_samples)
+    random.shuffle(test_samples)
+
+    sources_str = f"Train fakes: {train_sources or 'none'}"
+    if held_out_source:
+        sources_str += f"  |  Held-out test fakes: {held_out_source}"
+    print(sources_str)
+    print(f"Split → Train: {len(train_samples)} | Val: {len(val_samples)} | Test: {len(test_samples)}")
     return train_samples, val_samples, test_samples
 
 

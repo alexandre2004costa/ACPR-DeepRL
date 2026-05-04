@@ -55,4 +55,5 @@ Went from CrossEntropyLoss to BCEWithLogitsLoss and switched from resnet18 to re
         accuracy                       0.98      9000
         macro_avg  0.98      0.98      0.98      9000
     weighted_avg   0.98      0.98      0.98      9000
-    AUC-ROC: 0.9980
+
+
