@@ -33,3 +33,31 @@ Note: Training curves in evaluation were added.
 weighted avg       0.87      0.87      0.87      9000
 
 AUC-ROC: 0.9492
+
+## Third try:
+
+To prevent the model from overfitting and to protect the pre-trained weights from catastrophic forgetting, we transitioned to a Two-Stage training strategy. We also implemented a Cosine Annealing scheduler, which is better suited for Vision Transformers than a plateau-based scheduler.
+- Stage 1 (Warmup): Froze the base model and trained only the classification head for 2 epochs (lr=1e-3).
+- Stage 2 (Fine-Tuning): Unfroze the entire model and trained for 8 epochs using CosineAnnealingLR (lr=1e-5) to make microscopic adjustments to the attention blocks.
+
+WARMUP_EPOCHS = 2
+FINE_TUNE_EPOCHS = 8
+EARLY_STOP_PATIENCE = 5
+
+![cm](vt_confusion_matrix_3rd.png)
+
+![rc](vt_roc_curve_3rd.png)
+
+![tc](vt_training_curves_3rd.png)
+
+── Test Set Results ──────────────────────────
+              precision    recall  f1-score   support
+
+        Real       0.87      0.87      0.87      4584
+        Fake       0.86      0.87      0.87      4416
+
+    accuracy                           0.87      9000
+   macro avg       0.87      0.87      0.87      9000
+weighted avg       0.87      0.87      0.87      9000
+
+AUC-ROC: 0.9507
