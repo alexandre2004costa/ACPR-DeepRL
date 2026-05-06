@@ -138,3 +138,28 @@ RegNet_Y_800MF fine-tune, 128x128, mode=held_out_insight, aug=minimal_aug.
 ![explanations](cnn_explanations_9th.png)
 
 
+## Run 10 (10th)
+
+RegNet_Y_800MF fine-tune, 128x128, mode=held_out_inpaint, aug=minimal_aug.
+
+- Recorded at: 2026-05-06T10:46:15.962089+00:00
+- Samples per class: 30000
+- Image size: 128
+- Batch size: 128
+- Epochs: 10
+- Learning rate: 0.001
+- Test accuracy: 0.9820
+- AUC-ROC: 0.9983
+- Macro F1: 0.9820
+- Weighted F1: 0.9820
+- Metrics file: [cnn_metrics_10th.json](cnn_metrics_10th.json)
+
+![Training curves](cnn_training_curves_10th.png)
+
+![Confusion matrix](cnn_confusion_matrix_10th.png)
+
+- Explanations: [cnn_explanations_10th.png](cnn_explanations_10th.png)
+
+![explanations](cnn_explanations_10th.png)
+
+
