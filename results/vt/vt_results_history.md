@@ -89,3 +89,5 @@ precision    recall  f1-score   support
     accuracy                           0.90      9000
    macro avg       0.90      0.90      0.90      9000
 weighted avg       0.90      0.90      0.90      9000
+
+AUC-ROC: 0.9708
