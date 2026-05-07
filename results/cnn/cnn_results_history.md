@@ -183,5 +183,28 @@ insight    → AUC-ROC: 0.9959  |  Acc: 0.9626
 - Explanations: [cnn_explanations_10th.png](cnn_explanations_10th.png)
 
 ![explanations](cnn_explanations_10th.png)
+## Run 13 (13th)
+
+RegNet_Y_800MF fine-tune, 128x128, mode=all_sources, aug=minimal_aug.
+
+- Recorded at: 2026-05-07T14:06:26.360938+00:00
+- Samples per class: None
+- Image size: 128
+- Batch size: 128
+- Epochs: 30
+- Learning rate: 0.001
+- Test accuracy: 0.9903
+- AUC-ROC: 0.9995
+- Macro F1: 0.9872
+- Weighted F1: 0.9904
+- Metrics file: [cnn_metrics_13th.json](cnn_metrics_13th.json)
+
+![Training curves](cnn_training_curves_13th.png)
+
+![Confusion matrix](cnn_confusion_matrix_13th.png)
+
+- Explanations: [cnn_explanations_13th.png](cnn_explanations_13th.png)
+
+![explanations](cnn_explanations_13th.png)
 
 
