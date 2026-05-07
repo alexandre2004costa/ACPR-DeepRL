@@ -61,3 +61,31 @@ EARLY_STOP_PATIENCE = 5
 weighted avg       0.87      0.87      0.87      9000
 
 AUC-ROC: 0.9507
+
+## Fourth Try
+
+Although the two-stage training stabilized the learning process, the accuracy had plateaued. To break past the 87% plateau, we implemented the following critical adjustments:
+- ViT-Specific Augmentations: We upscaled images to 256x256 and applied RandomCrop(224). This sliding augmentation forces deepfake artifacts to cross into different 16x16 patch boundaries every epoch, preventing the model from memorizing static artifact locations.
+- Forced Global Attention: We introduced RandomErasing (blacking out random rectangles) to force the Self-Attention mechanism to evaluate the entire face structure rather than fixating on a single, easily identifiable local artifact.
+- Compression Bias Removal: We implemented a custom RandomJPEGCompression transform to ensure the model learns genuine AI generation flaws instead of taking "shortcuts" by detecting dataset compression differences.
+- Loss-Based Early Stopping: Switched our Early Stopping metric from Validation Accuracy to Validation Loss, catching the exact epoch of optimal generalization before overfitting began.
+
+![cm](vt_confusion_matrix_4th.png)
+
+![rc](vt_roc_curve_4th.png)
+
+![tc](vt_training_curves_4th.png)
+
+![am](vt_attention_maps_4th.png)
+
+
+── Test Set Results ──────────────────────────
+precision    recall  f1-score   support
+
+        Real       0.89      0.92      0.91      4499
+        Fake       0.91      0.89      0.90      4501
+
+
+    accuracy                           0.90      9000
+   macro avg       0.90      0.90      0.90      9000
+weighted avg       0.90      0.90      0.90      9000
