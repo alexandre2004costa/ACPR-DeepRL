@@ -40,21 +40,27 @@ Went from CrossEntropyLoss to BCEWithLogitsLoss and switched from resnet18 to re
 
 ## 6 try:
 
-30 000 samples 128 img size
+RegNet_Y_800MF fine-tune, 128x128, mode=all_sources, aug=minimal_aug.
 
-![cm](cnn_confusion_matrix_6th.png)
+- Recorded at: 2026-05-04T19:41:18.259756+00:00
+- Samples per class: 30000
+- Image size: 128
+- Batch size: 128
+- Epochs: 10
+- Learning rate: 0.001
+- Test accuracy: 0.9764
+- AUC-ROC: 0.9980
+- Macro F1: 0.9764
+- Weighted F1: 0.9764
+- Metrics file: [cnn_metrics_8th.json](cnn_metrics_8th.json)
 
-![tc](cnn_training_curves_6th.png)
+![Training curves](cnn_training_curves_8th.png)
 
-── Test Set Results ──────────────────────────
-              
-              precision    recall  f1-score   support
+![Confusion matrix](cnn_confusion_matrix_8th.png)
 
-        Real       0.98      0.98      0.98      4505
-        Fake       0.98      0.98      0.98      4495
-        accuracy                       0.98      9000
-        macro_avg  0.98      0.98      0.98      9000
-    weighted_avg   0.98      0.98      0.98      9000
+- Explanations: [cnn_explanations_8th.png](cnn_explanations_8th.png)
+
+![explanations](cnn_explanations_8th.png)
 
 
 ## Run 7 (7th)
@@ -88,31 +94,6 @@ RegNet_Y_800MF fine-tune, 128x128, mode=all_sources.
 ![explanations](cnn_explanations_7th.png)
 
 
-## Run 8 (8th)
-
-RegNet_Y_800MF fine-tune, 128x128, mode=all_sources, aug=minimal_aug.
-
-- Recorded at: 2026-05-04T19:41:18.259756+00:00
-- Samples per class: 30000
-- Image size: 128
-- Batch size: 128
-- Epochs: 10
-- Learning rate: 0.001
-- Test accuracy: 0.9764
-- AUC-ROC: 0.9980
-- Macro F1: 0.9764
-- Weighted F1: 0.9764
-- Metrics file: [cnn_metrics_8th.json](cnn_metrics_8th.json)
-
-![Training curves](cnn_training_curves_8th.png)
-
-![Confusion matrix](cnn_confusion_matrix_8th.png)
-
-- Explanations: [cnn_explanations_8th.png](cnn_explanations_8th.png)
-
-![explanations](cnn_explanations_8th.png)
-
-
 ## Run 9 (9th)
 
 RegNet_Y_800MF fine-tune, 128x128, mode=held_out_insight, aug=minimal_aug.
@@ -131,7 +112,26 @@ RegNet_Y_800MF fine-tune, 128x128, mode=held_out_insight, aug=minimal_aug.
 
 ![Training curves](cnn_training_curves_9th.png)
 
+    ── Test Set Results ──────────────────────────
+              precision    recall  f1-score   support
+
+        Real       0.79      1.00      0.88      4500
+        Fake       1.00      0.73      0.84      4500
+
+        accuracy                       0.86      9000
+    macro avg      0.89      0.86      0.86      9000
+    weighted avg   0.89      0.86      0.86      9000
 ![Confusion matrix](cnn_confusion_matrix_9th.png)
+
+Train fakes: ['sd15']
+Split → Train: 42000 | Val: 9000 | Test: 9000
+sd15       → AUC-ROC: 0.9999  |  Acc: 0.9956
+Train fakes: ['inpaint']
+Split → Train: 42000 | Val: 9000 | Test: 9000
+inpaint    → AUC-ROC: 0.9995  |  Acc: 0.9872
+Train fakes: ['insight']
+Split → Train: 42000 | Val: 9000 | Test: 9000
+insight    → AUC-ROC: 0.9571  |  Acc: 0.8689
 
 - Explanations: [cnn_explanations_9th.png](cnn_explanations_9th.png)
 
@@ -156,7 +156,29 @@ RegNet_Y_800MF fine-tune, 128x128, mode=held_out_inpaint, aug=minimal_aug.
 
 ![Training curves](cnn_training_curves_10th.png)
 
+    ── Test Set Results ──────────────────────────
+              precision    recall  f1-score   support
+
+        Real       0.98      0.98      0.98      4500
+        Fake       0.98      0.98      0.98      4500
+
+    accuracy                           0.98      9000
+    macro avg      0.98      0.98      0.98      9000
+    weighted avg   0.98      0.98      0.98      9000
+
+AUC-ROC: 0.9983
+
 ![Confusion matrix](cnn_confusion_matrix_10th.png)
+
+Train fakes: ['sd15']
+Split → Train: 42000 | Val: 9000 | Test: 9000
+sd15       → AUC-ROC: 0.9997  |  Acc: 0.9918
+Train fakes: ['inpaint']
+Split → Train: 42000 | Val: 9000 | Test: 9000
+inpaint    → AUC-ROC: 0.9983  |  Acc: 0.9826
+Train fakes: ['insight']
+Split → Train: 42000 | Val: 9000 | Test: 9000
+insight    → AUC-ROC: 0.9959  |  Acc: 0.9626
 
 - Explanations: [cnn_explanations_10th.png](cnn_explanations_10th.png)
 
