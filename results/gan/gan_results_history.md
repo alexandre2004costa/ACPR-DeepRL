@@ -164,11 +164,26 @@ DEFAULT_MODEL_URL = (
 N_Critic drop to 1
 ![output](epoch_200.png)
 
-Metric                              Value  Direction
--------------------------------------------------------
-FID                               26.2939  ↓ lower is better
-MMD                                0.0020  ↓ lower is better
-Sliced Wasserstein                 0.0376  ↓ lower is better
-Inception Score                    3.0269  ↑ higher is better
-Precision                          0.7497  ↑ higher is better
-Recall                             0.5607  ↑ higher is better
+    Metric                              Value  Direction
+    -------------------------------------------------------
+    FID                               26.2939  ↓ lower is better
+    MMD                                0.0020  ↓ lower is better
+    Sliced Wasserstein                 0.0376  ↓ lower is better
+    Inception Score                    3.0269  ↑ higher is better
+    Precision                          0.7497  ↑ higher is better
+    Recall                             0.5607  ↑ higher is better
+
+## Eleventh try 
+
+200 epoch train
+Added diff augmentation, DIFFAUG_POLICY = "color,translation,cutout" 
+![output](epoch_200_diff.png)
+
+    Metric                              Value  Direction
+    -------------------------------------------------------
+    FID                               38.5264  ↓ lower is better
+    MMD                                0.0020  ↓ lower is better
+    Sliced Wasserstein                 0.0541  ↓ lower is better
+    Inception Score                    2.8507  ↑ higher is better
+    Precision                          0.6997  ↑ higher is better
+    Recall                             0.3393  ↑ higher is better
