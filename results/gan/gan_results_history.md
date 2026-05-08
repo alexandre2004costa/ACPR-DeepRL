@@ -156,3 +156,19 @@ DEFAULT_MODEL_URL = (
 ![output](gan_output_6th.png)
 
 > The hypothesis was that the previous plateau was caused by the GAN wasting capacity on background variation. Cropping to faces only gives the model a more uniform, focused distribution to learn.
+
+
+## Tenth try 
+
+200 epoch train
+N_Critic drop to 1
+![output](epoch_200.png)
+
+Metric                              Value  Direction
+-------------------------------------------------------
+FID                               26.2939  ↓ lower is better
+MMD                                0.0020  ↓ lower is better
+Sliced Wasserstein                 0.0376  ↓ lower is better
+Inception Score                    3.0269  ↑ higher is better
+Precision                          0.7497  ↑ higher is better
+Recall                             0.5607  ↑ higher is better
