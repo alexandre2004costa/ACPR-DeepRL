@@ -1,0 +1,52 @@
+{
+  "recorded_at_utc": "2026-05-07T20:40:42.621255+00:00",
+  "run_index": 24,
+  "run_label": "24th",
+  "run_notes": "RegNet_Y_800MF fine-tune, 128x128, mode=held_out_insight, aug=strong_aug, drop0.3, bbLR0.9.",
+  "artifacts": {
+    "model": "best_cnn_24th.pth",
+    "training_curves": "cnn_training_curves_24th.png",
+    "confusion_matrix": "cnn_confusion_matrix_24th.png",
+    "metrics": "cnn_metrics_24th.json",
+    "explanations": "cnn_explanations_24th.png"
+  },
+  "config": {
+    "samples_per_source": {
+      "sd15": null,
+      "insight": null,
+      "inpaint": null
+    },
+    "test_samples_per_source": {
+      "sd15": 4500,
+      "insight": 4500,
+      "inpaint": 4500
+    },
+    "real_samples": null,
+    "test_real_samples": null,
+    "train_sources": [
+      "sd15",
+      "inpaint"
+    ],
+    "held_out_sources": [
+      "insight"
+    ],
+    "img_size": 128,
+    "batch_size": 128,
+    "epochs": 30,
+    "learning_rate": 0.001,
+    "val_split": 0.15,
+    "test_split": 0.15,
+    "model": "RegNet_Y_800MF",
+    "augmentations": "strong"
+  },
+  "metrics": {
+    "test_accuracy": 0.7729444444444444,
+    "auc_roc": 0.8807193251028806,
+    "macro_f1": 0.7445305583363719,
+    "weighted_f1": 0.7871300877337819,
+    "real_precision": 0.5275443510737629,
+    "real_recall": 0.8788888888888889,
+    "fake_precision": 0.9481100637912977,
+    "fake_recall": 0.7376296296296296
+  }
+}
