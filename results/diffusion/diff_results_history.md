@@ -1,0 +1,94 @@
+# Diffusion Model Evolution
+
+## Version 1 — The AMD Stability Prototype
+
+**Config:**
+```
+v1: IMAGE_SIZE = 128 | BATCH_SIZE = 32 | TIMESTEPS = 1000 | EPOCHS = 10
+v2: IMAGE_SIZE = 128 | BATCH_SIZE = 64 | TIMESTEPS = 1000 | EPOCHS = 200
+```
+
+This initial script was designed purely as a "proof of life" to ensure PyTorch could run on an AMD GPU without ROCm drivers crashing. It utilized an extremely lightweight `MicroUNet` and a standard linear noise schedule.
+
+Crucially, all mathematical variance calculations and reverse-diffusion sampling were forced onto the CPU to bypass MIOpen cache bugs.
+
+It had a checkpointing system that tracked the 10-epoch average loss, automatically saving the best model weights (`best_diff.pth`) and generating visual grids to track evolution.
+
+> The simple `MicroUNet` lacked the structural depth needed to reconstruct complex high-frequency details (like facial features).
+
+![v1](v1_epoch10.png)
+![v2](v2_epoch200.png)
+
+---
+
+## Version 3 — High Capacity & Time Awareness
+
+**Config:**
+```
+IMAGE_SIZE = 64 | BATCH_SIZE = 64 | TIMESTEPS = 1000 | EPOCHS = 150
+```
+
+A massive architectural overhaul. Replaced the basic model with `HighCapacityUNet`.
+
+- **Time Embeddings:** Added `SinusoidalPositionEmbeddings` so the network knows which step of the denoising process it is on.
+
+- **ResBlocks:** Introduced skip connections, `GroupNorm`, and `SiLU` activations to prevent vanishing gradients.
+  
+To compensate for the significantly heavier model and prevent the math from exploding, **Gradient Clipping** (`max_norm=1.0`) was added, the learning rate was halved (`5e-5`), and the image resolution was dropped to 64×64.
+
+> The model was finally "smart" enough to learn real structures, but the linear noise schedule was likely destroying too much visual information too early in the diffusion process, making learning inefficient.
+
+![v3_1](v3_epoch110.png)
+![v3_2](v3_epoch150.png)
+![v3_3](v3-2_epoch170.png)
+![v3_4](v3-2_epoch200.png)
+
+---
+
+## Version 4 — The Production Pipeline
+
+**Config:**
+```
+IMAGE_SIZE = 32 | BATCH_SIZE = 16 (Eff. 64) | TIMESTEPS = 1000 | EPOCHS = 500
+```
+
+Introduced state-of-the-art training optimizations to maximize image quality and memory efficiency:
+
+|Feature                   |Effect                                                                                                                                  |
+|--------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
+|Gradient Accumulation (x4)|Achieved the mathematical stability of a 64 batch size using the VRAM footprint of a 16 batch size.                                     |
+|AMP & torch.compile       |Automatic Mixed Precision (16-bit math) dramatically sped up training.                                                                  |
+|Self-Attention Block      |Added at the bottleneck to give the model a "global view" of the image, helping coordinate spatial symmetry.                            |
+|Cosine Schedule           |Replaced the linear schedule. Adds noise more gently, preserving mid-level image details much longer during training.                   |
+|EMA Shadow Model          |Maintained an Exponential Moving Average of the weights for sampling, resulting in significantly cleaner, less erratic image generation.|
+
+
+> Resolution was dropped to 32×32 to allow for 500 epochs of training with the heavy Self-Attention blocks. The model was learning fast, but evaluating the outputs revealed a new bottleneck: the model was spending too much capacity trying to learn the complex backgrounds of the Wikipedia dataset rather than the human faces.
+
+![v5_1](v5_epoch50.png)
+![v4_1](v4_epoch150.png)
+![v4_2](v4_epoch200.png)
+
+---
+
+## Version 5 — The Colab Migration
+
+**Config:**
+```
+IMAGE_SIZE = 32 | BATCH_SIZE = 16 (Eff. 64) | TIMESTEPS = 1000 | EPOCHS = 50
+```
+
+Migrated the training environment from local AMD hardware to Google Colab (NVIDIA). Stripped out all AMD spoofing and CPU-offloading guardrails.
+
+- **cuDNN & TF32:** Enabled `cudnn.benchmark` and TensorFloat-32 for massive speed multipliers on Ampere architecture GPUs.
+
+- **100% GPU Execution:** The variance schedules, noise injection (`q_sample`), and reverse diffusion sampling loop were all moved natively to the GPU.
+
+- **Dataloader Tweaks:** Adjusted persistent workers to prevent Colab CPU bottlenecking.
+
+> This setup focused on accepting a newly cleaned dataset (using a face cropper model), which should finally allow the Attention blocks to focus 100% of their parameters on generating coherent facial structures.
+
+![v6_1](v6_epoch240.png)
+![v6_2](v6_epoch250.png)
+
+---
