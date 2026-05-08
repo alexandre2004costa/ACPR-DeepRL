@@ -65,7 +65,7 @@ Introduced state-of-the-art training optimizations to maximize image quality and
 
 > Resolution was dropped to 32×32 to allow for 500 epochs of training with the heavy Self-Attention blocks. The model was learning fast, but evaluating the outputs revealed a new bottleneck: the model was spending too much capacity trying to learn the complex backgrounds of the Wikipedia dataset rather than the human faces.
 
-![v5_1](v5_epoch50.png)
+![v5_1](v4-2_epoch50.png)
 ![v4_1](v4_epoch150.png)
 ![v4_2](v4_epoch200.png)
 
@@ -88,7 +88,29 @@ Migrated the training environment from local AMD hardware to Google Colab (NVIDI
 
 > This setup focused on accepting a newly cleaned dataset (using a face cropper model), which should finally allow the Attention blocks to focus 100% of their parameters on generating coherent facial structures.
 
-![v6_1](v6_epoch240.png)
+![v5_1](v5_epoch240.png)
+![v5_2](v5_epoch250.png)
+
+---
+
+## Version 6 — Calibrated Compass
+
+**Config:**
+```
+IMAGE_SIZE = 64 | BATCH_SIZE = 64 | TIMESTEPS = 1000 | EPOCHS = 200
+```
+
+- **New UNet:** Upgraded to a higher-capacity architecture. Added a third downsampling stage to push the bottleneck to 8x8, giving the model the global receptive field required to understand full facial structures. Integrated Attention blocks at the 16x16 level to capture complex spatial relationships.
+
+- **Back to linear schedule:** Switched from an unstable cosine schedule to a standard linear beta schedule. This prevented the mathematical singularities and exploding pixel values (neon static) caused by extreme alpha drops at the final timesteps.
+
+- **Removed clamping on sample:** Stripped out the arbitrary clamping bounds during the intermediate steps of the reverse diffusion loop. Allowing the noisy states to drift naturally prevented the mathematical variance collapse (dark red/black static) that was suffocating the generated images.
+
+- **Adjusted Learning Rate:** Bumped the learning rate to 1e-4 for better convergence.
+
+> This setup focused on stabilizing the underlying mathematical framework and giving the U-Net enough depth to transition from simply removing localized static to actually learning and generating global facial structures.
+
+![v6_1](v6_epoch200.png)
 ![v6_2](v6_epoch250.png)
 
 ---
