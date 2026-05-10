@@ -130,8 +130,11 @@ def main() -> None:
     if not ckpt_paths:
         sys.exit("No checkpoints found.")
 
-    # Resolve sources
-    all_sources = discover_sources(DATA_DIR)
+    # Resolve sources — always exclude facezoom folders
+    all_sources = {
+        k: v for k, v in discover_sources(DATA_DIR).items()
+        if "facezoom" not in k.lower()
+    }
     if args.sources:
         sources = {k: all_sources[k] for k in args.sources if k in all_sources}
     else:
