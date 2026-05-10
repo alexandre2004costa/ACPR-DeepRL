@@ -114,3 +114,26 @@ IMAGE_SIZE = 64 | BATCH_SIZE = 64 | TIMESTEPS = 1000 | EPOCHS = 200
 ![v6_2](v6_epoch250.png)
 
 ---
+
+## Version 7 — Cosine LR
+
+**Config:**
+```
+IMAGE_SIZE = 32 | BATCH_SIZE = 64 | TIMESTEPS = 1000 | EPOCHS = 300
+```
+
+- **Smaller image:** Since it's being run locally, the image size had to be scaled back to 32x32. This drastically reduced the VRAM footprint, allowing for much faster iteration times on a personal PC..
+
+- **Cosine learning rate:** Switched from a static learning rate to a CosineAnnealingLR scheduler (decaying from 1e-4 down to 1e-6). This solved the "melting" phase by acting like a painter's brush—starting with a thick brush to quickly learn macro facial layouts, and smoothly transitioning to a fine-tip brush to lock in crisp, delicate details without overshooting the math.
+
+- **Widened the U-Net:** Because we lost spatial resolution (dropping from 64x64), we compensated by increasing the network's parameter capacity. We bumped the base channel count (c) from 64 to 128, giving the model significantly more parameters per pixel to decipher structures in a highly compressed space.
+
+- **Realigned Attention Blocks:** Adjusted the "Resolution Geography" of the U-Net. Because the starting image shrank, the attention blocks were moved to ensure they specifically target the 16x16 and 8x8 feature maps—the "Goldilocks Zone" for learning long-range spatial relationships like facial symmetry.
+
+
+> This setup focused on migrating to a local testing environment, trading raw pixel count for a wider, smarter architecture, and introducing learning rate decay to finally cure the "melted" facial features.
+
+![v7_1](v7_epoch200.png)
+![v7_2](v7_epoch300.png)
+
+---
