@@ -15,8 +15,8 @@ from tqdm import tqdm
 ImageFile.LOAD_TRUNCATED_IMAGES = True
 
 PROJECT_ROOT = Path(__file__).resolve().parent
-DEFAULT_INPUT_DIR = PROJECT_ROOT / "data" / "wiki"
-DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "data" / "wiki_facezoom"
+DEFAULT_INPUT_DIR = PROJECT_ROOT / "data" / "text2img"
+DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "data" / "text2img_facezoom"
 DEFAULT_PREVIEW_DIR = PROJECT_ROOT / "results" / "face_zoom_preview"
 DEFAULT_MODEL_PATH = PROJECT_ROOT / "models" / "face_detection_yunet_2023mar.onnx"
 DEFAULT_MODEL_URL = (

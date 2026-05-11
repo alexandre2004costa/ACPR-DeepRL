@@ -482,4 +482,64 @@ RegNet_Y_800MF fine-tune, 128x128, mode=held_out_insight, aug=strong_aug, drop0.
 
 ![explanations](cnn_explanations_24th.png)
 
+# Grad Cam loss approach
+
+──────────────────────────────────────────────────────────────────────
+TEST RESULTS
+──────────────────────────────────────────────────────────────────────
+  Source        Acc     AUC    Prec     Rec      F1
+  ─────────  ──────  ──────  ──────  ──────  ──────
+  Real        90.1%     nan  0.0000  0.0000  0.0000
+  SD15        98.8%     nan  1.0000  0.9884  0.9942
+  Inpaint     96.6%     nan  1.0000  0.9662  0.9828
+  Insight     92.9%     nan  1.0000  0.9291  0.9633
+  Overall     94.6%  0.9866  0.9669  0.9613  0.9641  ←
+
+  Confusion matrix (Overall):
+                 Pred Real   Pred Fake
+    True Real :      4056         444
+    True Fake :       523       12977
+
+
+──────────────────────────────────────────────────────────────────────
+  best_cnn_10th.pth  0.096
+  best_cnn_13th.pth  0.091
+  best_cnn_14th.pth  0.104
+  best_cnn_15th.pth  0.070
+  best_cnn_16th.pth  0.095
+  best_cnn_17th.pth  0.075
+  best_cnn_18th.pth  0.075
+  best_cnn_19th.pth  0.214
+  best_cnn_20th.pth  0.104
+  best_cnn_21st.pth  0.200
+  best_cnn_22nd.pth  0.079
+  best_cnn_23rd.pth  0.144
+  best_cnn_24th.pth  0.180
+  best_cnn_7th.pth   0.211
+  best_cnn_8th.pth   0.099
+  best_cnn_9th.pth   0.110
+  cam_reg_test.pth   0.246
+  cam_reg_v1.pth     0.389
+  best_cam_reg_1st.pth  0.353
+
+
+Summary — mean confidence drop at 20% border mask:
+  best_cnn_23rd.pth   -0.540  ████████████████
+  best_cnn_10th.pth   -0.215  ██████
+  best_cnn_20th.pth   -0.203  ██████
+  best_cnn_9th.pth    -0.145  ████
+  best_cnn_15th.pth   -0.089  ██
+  best_cnn_7th.pth    -0.062  █
+  best_cnn_21st.pth   -0.046  █
+  best_cnn_24th.pth   -0.042  █
+  cam_reg_test.pth    -0.035  █
+  best_cnn_17th.pth   -0.034  █
+  best_cnn_18th.pth   -0.034  █
+  best_cnn_14th.pth   -0.031  
+  best_cnn_16th.pth   -0.031  
+  best_cnn_22nd.pth   -0.017  
+  best_cnn_13th.pth   -0.011  
+  best_cnn_8th.pth    -0.002  
+  best_cnn_19th.pth   +0.021  
+  cam_reg_v1.pth      +0.037  █
 
