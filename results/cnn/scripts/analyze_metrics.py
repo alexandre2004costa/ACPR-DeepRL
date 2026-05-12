@@ -11,7 +11,9 @@ import glob
 import os
 from collections import defaultdict
 
-METRICS_DIR = os.path.dirname(__file__)
+SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
+RESULTS_DIR = os.path.dirname(SCRIPTS_DIR)
+METRICS_DIR = os.path.join(RESULTS_DIR, "metrics")
 BASELINE_RUN = "13th"
 
 

@@ -31,7 +31,10 @@ import os
 import re
 from collections import defaultdict
 
-THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
+THIS_DIR    = os.path.dirname(SCRIPTS_DIR)        # results/cnn/
+METRICS_DIR = os.path.join(THIS_DIR, "metrics")
+MODELS_DIR  = os.path.join(THIS_DIR, "models")
 
 
 # ── 1. Load metrics JSONs ─────────────────────────────────────────────────────
@@ -63,10 +66,55 @@ def _normalise_held_out(cfg: dict, notes: str) -> list[str]:
     return sorted(ho)
 
 
+def make_name(row: dict) -> str:
+    """Generate a descriptive name encoding the meaningful config dimensions.
+
+    Examples
+    --------
+        cnn_all_min_128                          plain CNN, no held-out, minimal aug
+        cnn_ho-insight_min_128_drop0.3           CNN, insight held out, dropout 0.3
+        reg_all_aug_224_lam2.0                   cam_reg, strong aug, 224, λ=2.0
+        reg_all_aug_224_lam0.5_drop0.3_bbLR0.9   all the bells and whistles
+    """
+    parts = ["reg" if row["type"] == "cam_reg" else "cnn"]
+
+    ho = row.get("held_out") or "—"
+    if ho in ("", "—"):
+        parts.append("all")
+    else:
+        parts.append("ho-" + "+".join(ho.split(",")))
+
+    aug = (row.get("aug") or "?").lower()
+    if aug.startswith("str"):
+        parts.append("aug")
+    elif aug.startswith("min"):
+        parts.append("min")
+    else:
+        parts.append(aug[:5])
+
+    img = row.get("img_size")
+    if img and img != "?":
+        parts.append(str(img))
+
+    lam = row.get("lambda_max")
+    if lam is not None:
+        parts.append(f"lam{float(lam):g}")
+
+    drop = row.get("dropout")
+    if drop and float(drop) > 0:
+        parts.append(f"drop{float(drop):g}")
+
+    bb_lr = row.get("bb_lr")
+    if bb_lr is not None and float(bb_lr) < 1.0:
+        parts.append(f"bbLR{float(bb_lr):g}")
+
+    return "_".join(parts)
+
+
 def load_runs() -> list[dict]:
     """Parse every metrics JSON in THIS_DIR into a unified row dict."""
     rows = []
-    for path in sorted(glob.glob(os.path.join(THIS_DIR, "*_metrics_*.json"))):
+    for path in sorted(glob.glob(os.path.join(METRICS_DIR, "*_metrics_*.json"))):
         with open(path) as f:
             d = json.load(f)
         cfg   = d.get("config", {})
@@ -83,8 +131,13 @@ def load_runs() -> list[dict]:
             "type":          "cam_reg" if is_cam_reg else "cnn",
             "held_out":      ",".join(_normalise_held_out(cfg, notes)) or "—",
             "img_size":      cfg.get("img_size", "?"),
-            "aug":           ("strong" if cfg.get("strong_augmentation")
-                              else cfg.get("augmentations", "?"))[:7],
+            # strong_augmentation: True → strong, False → minimal, missing → fall back
+            # to the older `augmentations` string (e.g. "minimal", "RandomJPEG…")
+            "aug":           (
+                "strong"  if cfg.get("strong_augmentation") is True
+                else "minimal" if cfg.get("strong_augmentation") is False
+                else cfg.get("augmentations", "?")
+            )[:7],
             "dropout":       cfg.get("dropout_head", cfg.get("dropout_head_p",
                              notes_parsed.get("dropout"))),
             "bb_lr":         cfg.get("backbone_lr_factor", notes_parsed.get("bb_lr")),
@@ -94,7 +147,9 @@ def load_runs() -> list[dict]:
             "f1":            m.get("macro_f1"),
             "real_rec":      m.get("real_recall"),
             "fake_rec":      m.get("fake_recall"),
+            "metrics_path":  path,
         }
+        row["name"] = make_name(row)
         rows.append(row)
     return rows
 
@@ -166,13 +221,8 @@ def merge_xai_scores(rows: list[dict], xai_dir: str) -> None:
 
 # ── 3. Render ────────────────────────────────────────────────────────────────
 COLUMNS = [
-    ("run",        10, "s",     None),
-    ("held_out",   18, "s",     None),
-    ("img",         4, "d",     "img_size"),
-    ("aug",         7, "s",     None),
-    ("drop",        4, ".1f",   "dropout"),
-    ("bbLR",        4, ".2f",   "bb_lr"),
-    ("λmax",        5, ".2f",   "lambda_max"),
+    ("name",       38, "s",     None),   # descriptive auto-generated name
+    ("run",         12, "s",     None),
     ("acc",         6, ".3f",   None),
     ("auc",         6, ".3f",   None),
     ("f1",          6, ".3f",   None),
@@ -302,7 +352,7 @@ def main():
                     help="Save a Markdown table here.")
     args = ap.parse_args()
 
-    print(f"\nLoading metrics JSONs from {THIS_DIR}")
+    print(f"\nLoading metrics JSONs from {METRICS_DIR}")
     rows = load_runs()
     print(f"  Loaded {len(rows)} runs.")
 

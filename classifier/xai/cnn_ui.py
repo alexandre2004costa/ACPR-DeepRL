@@ -1,10 +1,10 @@
 """
 CNN Deepfake Detector — interactive XAI app.
-Shows saliency maps and Grad-CAM for models stored in results/cnn/
+Shows saliency maps and Grad-CAM for models stored in results/cnn/models/
 
 Usage:
   python cnn_ui.py
-  python cnn_ui.py --checkpoint ../results/cnn/best_cnn_24th.pth
+  python cnn_ui.py --checkpoint ../results/cnn/models/best_cnn_24th.pth
 """
 
 import argparse
@@ -57,7 +57,7 @@ def _find_root(start: Path) -> Path:
 SCRIPT_DIR   = Path(__file__).resolve().parent
 PROJECT_ROOT = _find_root(SCRIPT_DIR)
 DATA_DIR     = PROJECT_ROOT / "data"
-CNN_DIR      = PROJECT_ROOT / "results" / "cnn"
+CNN_DIR      = PROJECT_ROOT / "results" / "cnn" / "models"
 
 
 def infer_label(folder_name: str) -> int | None:
@@ -226,7 +226,7 @@ class CNNApp(tk.Tk):
             self.ckpt_var.set(start.name)
             self._load_ckpt(start)
         else:
-            self._set_status("No checkpoint found in results/cnn/. Browse to load one.")
+            self._set_status("No checkpoint found in results/cnn/models/. Browse to load one.")
 
         if not self.sources:
             self._set_status("No data folders found in data/. Use 'Browse file' mode.")

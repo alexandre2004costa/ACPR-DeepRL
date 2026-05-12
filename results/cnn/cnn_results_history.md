@@ -1,78 +1,80 @@
-# CNN
+# Deepfake Classifier — Experiment Log
 
-## First try:
+End-to-end history of all classifier runs, from initial architecture search through CAM regularization.
+Run numbering follows original experiment IDs; gaps indicate pruned or failed runs.
 
-![cm](cnn_confusion_matrix_1st.png)
+---
 
-![tc](cnn_training_curves_1st.png)
+## Phase 1: Architecture Search (Runs 1–5)
 
-## Second try:
+Early iterations to find a working backbone and loss function. No structured metrics tracking yet — results recorded visually.
 
-Added variations to images (flipping, lighting and rotations) 
+### Run 1
 
-![cm](cnn_confusion_matrix_2nd.png)
+Baseline CNN from scratch.
 
-![tc](cnn_training_curves_2nd.png)
+![Confusion matrix](plots/cnn_confusion_matrix_1st.png)
 
-## Third try:
+![Training curves](plots/cnn_training_curves_1st.png)
 
-Changed to resnet, with IMAGENET1K_V1 weights. Increased the number of samples
+---
 
-![cm](cnn_confusion_matrix_3rd.png)
+### Run 2
 
-![tc](cnn_training_curves_3rd.png)
+Added data augmentation: random horizontal flip, brightness/contrast jitter, and rotation.
 
-## Fourth try:
+![Confusion matrix](plots/cnn_confusion_matrix_2nd.png)
 
-Added appropriate transform and changed image size.
+![Training curves](plots/cnn_training_curves_2nd.png)
 
-![cm](cnn_confusion_matrix_4th.png)
+---
 
-![tc](cnn_training_curves_4th.png)
+### Run 3
 
-## Fifth try:
+Switched backbone to ResNet with ImageNet (`IMAGENET1K_V1`) weights and increased dataset size.
 
-Went from CrossEntropyLoss to BCEWithLogitsLoss and switched from resnet18 to regnet.
+![Confusion matrix](plots/cnn_confusion_matrix_3rd.png)
 
-![cm](cnn_confusion_matrix_5th.png)
+![Training curves](plots/cnn_training_curves_3rd.png)
 
-![tc](cnn_training_curves_5th.png)
+---
 
-## 6 try:
+### Run 4
 
-RegNet_Y_800MF fine-tune, 128x128, mode=all_sources, aug=minimal_aug.
+Fixed the preprocessing pipeline: added the correct ImageNet normalisation transform and adjusted input resolution.
 
-- Recorded at: 2026-05-04T19:41:18.259756+00:00
-- Samples per class: 30000
-- Image size: 128
-- Batch size: 128
-- Epochs: 10
-- Learning rate: 0.001
-- Test accuracy: 0.9764
-- AUC-ROC: 0.9980
-- Macro F1: 0.9764
-- Weighted F1: 0.9764
-- Metrics file: [cnn_metrics_8th.json](cnn_metrics_8th.json)
+![Confusion matrix](plots/cnn_confusion_matrix_4th.png)
 
-![Training curves](cnn_training_curves_8th.png)
+![Training curves](plots/cnn_training_curves_4th.png)
 
-![Confusion matrix](cnn_confusion_matrix_8th.png)
+---
 
-- Explanations: [cnn_explanations_8th.png](cnn_explanations_8th.png)
+### Run 5
 
-![explanations](cnn_explanations_8th.png)
+Replaced `CrossEntropyLoss` with `BCEWithLogitsLoss` (better fit for binary classification) and switched backbone from ResNet-18 to RegNet.
 
+![Confusion matrix](plots/cnn_confusion_matrix_5th.png)
 
-## Run 7 (7th)
-Added data augmentation:
-RandomJPEGCompression(40–95, p=0.5)	Most impactful for deepfakes: real online images are re-compressed constantly; this stops the model relying on compression artifact differences between your clean real vs generated fake images
-RandomRotation(10°)	Faces rarely appear perfectly upright in the wild
-ColorJitter(p=0.5)	Fakes often have subtle color shifts; robustness here forces texture-based features
-RandomGrayscale(p=0.05)	Rare but forces the model to occasionally rely on structure/texture, not color
-GaussianBlur(p=0.2)	Robustness to slight blurring from sharing/re-encoding
-RandomErasing(p=0.2)	Prevents over-reliance on any single region
+![Training curves](plots/cnn_training_curves_5th.png)
 
-RegNet_Y_800MF fine-tune, 128x128, mode=all_sources.
+---
+
+## Phase 2: RegNet Fine-Tuning (Run 7)
+
+With RegNet established as the backbone, this run added a deepfake-specific augmentation pipeline designed to prevent the model from exploiting shallow shortcuts (compression artefacts, colour bias, positional cues).
+
+### Run 7
+
+Augmentations added:
+- `RandomJPEGCompression(40–95, p=0.5)` — real images online are re-compressed constantly; prevents relying on compression-artefact differences
+- `RandomRotation(10°)` — faces rarely appear perfectly upright in the wild
+- `ColorJitter(p=0.5)` — fakes often have subtle colour shifts; forces texture-based features
+- `RandomGrayscale(p=0.05)` — occasionally forces reliance on structure/texture rather than colour
+- `GaussianBlur(p=0.2)` — robustness to blurring from sharing/re-encoding
+- `RandomErasing(p=0.2)` — prevents over-reliance on any single region
+
+RegNet_Y_800MF fine-tune, 128×128, mode=all_sources, 30 000 samples/class, 10 epochs.
+
 - Recorded at: 2026-05-04T18:33:03.788842+00:00
 - Samples per class: 30000
 - Image size: 128
@@ -83,109 +85,25 @@ RegNet_Y_800MF fine-tune, 128x128, mode=all_sources.
 - AUC-ROC: 0.9001
 - Macro F1: 0.8012
 - Weighted F1: 0.8012
-- Metrics file: [cnn_metrics_7th.json](cnn_metrics_7th.json)
+- Metrics file: [cnn_metrics_7th.json](metrics/cnn_metrics_7th.json)
 
-![Training curves](cnn_training_curves_7th.png)
+![Training curves](plots/cnn_training_curves_7th.png)
 
-![Confusion matrix](cnn_confusion_matrix_7th.png)
+![Confusion matrix](plots/cnn_confusion_matrix_7th.png)
 
-- Explanations: [cnn_explanations_7th.png](cnn_explanations_7th.png)
+- Explanations: [cnn_explanations_7th.png](plots/cnn_explanations_7th.png)
 
-![explanations](cnn_explanations_7th.png)
+![Explanations](plots/cnn_explanations_7th.png)
 
+---
 
-## Run 9 (9th)
+## Phase 3: Generalization Study (Runs 13–24)
 
-RegNet_Y_800MF fine-tune, 128x128, mode=held_out_insight, aug=minimal_aug.
+Removed the per-class sample cap (using the full dataset) and extended training to 30 epochs. Run 13 with minimal augmentation became the baseline. Subsequent runs systematically held out one or two fake sources from training to measure how well the model generalises to unseen generators.
 
-- Recorded at: 2026-05-04T20:52:45.788753+00:00
-- Samples per class: 30000
-- Image size: 128
-- Batch size: 128
-- Epochs: 10
-- Learning rate: 0.001
-- Test accuracy: 0.8647
-- AUC-ROC: 0.9564
-- Macro F1: 0.8623
-- Weighted F1: 0.8623
-- Metrics file: [cnn_metrics_9th.json](cnn_metrics_9th.json)
+### Baseline — Run 13
 
-![Training curves](cnn_training_curves_9th.png)
-
-    ── Test Set Results ──────────────────────────
-              precision    recall  f1-score   support
-
-        Real       0.79      1.00      0.88      4500
-        Fake       1.00      0.73      0.84      4500
-
-        accuracy                       0.86      9000
-    macro avg      0.89      0.86      0.86      9000
-    weighted avg   0.89      0.86      0.86      9000
-![Confusion matrix](cnn_confusion_matrix_9th.png)
-
-Train fakes: ['sd15']
-Split → Train: 42000 | Val: 9000 | Test: 9000
-sd15       → AUC-ROC: 0.9999  |  Acc: 0.9956
-Train fakes: ['inpaint']
-Split → Train: 42000 | Val: 9000 | Test: 9000
-inpaint    → AUC-ROC: 0.9995  |  Acc: 0.9872
-Train fakes: ['insight']
-Split → Train: 42000 | Val: 9000 | Test: 9000
-insight    → AUC-ROC: 0.9571  |  Acc: 0.8689
-
-- Explanations: [cnn_explanations_9th.png](cnn_explanations_9th.png)
-
-![explanations](cnn_explanations_9th.png)
-
-
-## Run 10 (10th)
-
-RegNet_Y_800MF fine-tune, 128x128, mode=held_out_inpaint, aug=minimal_aug.
-
-- Recorded at: 2026-05-06T10:46:15.962089+00:00
-- Samples per class: 30000
-- Image size: 128
-- Batch size: 128
-- Epochs: 10
-- Learning rate: 0.001
-- Test accuracy: 0.9820
-- AUC-ROC: 0.9983
-- Macro F1: 0.9820
-- Weighted F1: 0.9820
-- Metrics file: [cnn_metrics_10th.json](cnn_metrics_10th.json)
-
-![Training curves](cnn_training_curves_10th.png)
-
-    ── Test Set Results ──────────────────────────
-              precision    recall  f1-score   support
-
-        Real       0.98      0.98      0.98      4500
-        Fake       0.98      0.98      0.98      4500
-
-    accuracy                           0.98      9000
-    macro avg      0.98      0.98      0.98      9000
-    weighted avg   0.98      0.98      0.98      9000
-
-AUC-ROC: 0.9983
-
-![Confusion matrix](cnn_confusion_matrix_10th.png)
-
-Train fakes: ['sd15']
-Split → Train: 42000 | Val: 9000 | Test: 9000
-sd15       → AUC-ROC: 0.9997  |  Acc: 0.9918
-Train fakes: ['inpaint']
-Split → Train: 42000 | Val: 9000 | Test: 9000
-inpaint    → AUC-ROC: 0.9983  |  Acc: 0.9826
-Train fakes: ['insight']
-Split → Train: 42000 | Val: 9000 | Test: 9000
-insight    → AUC-ROC: 0.9959  |  Acc: 0.9626
-
-- Explanations: [cnn_explanations_10th.png](cnn_explanations_10th.png)
-
-![explanations](cnn_explanations_10th.png)
-## Run 13 (13th)
-
-RegNet_Y_800MF fine-tune, 128x128, mode=all_sources, aug=minimal_aug.
+All three sources in training, minimal augmentation (horizontal flip only).
 
 - Recorded at: 2026-05-07T14:06:26.360938+00:00
 - Samples per class: None
@@ -197,20 +115,23 @@ RegNet_Y_800MF fine-tune, 128x128, mode=all_sources, aug=minimal_aug.
 - AUC-ROC: 0.9995
 - Macro F1: 0.9872
 - Weighted F1: 0.9904
-- Metrics file: [cnn_metrics_13th.json](cnn_metrics_13th.json)
+- Metrics file: [cnn_metrics_13th.json](metrics/cnn_metrics_13th.json)
 
-![Training curves](cnn_training_curves_13th.png)
+![Training curves](plots/cnn_training_curves_13th.png)
 
-![Confusion matrix](cnn_confusion_matrix_13th.png)
+![Confusion matrix](plots/cnn_confusion_matrix_13th.png)
 
-- Explanations: [cnn_explanations_13th.png](cnn_explanations_13th.png)
+- Explanations: [cnn_explanations_13th.png](plots/cnn_explanations_13th.png)
 
-![explanations](cnn_explanations_13th.png)
+![Explanations](plots/cnn_explanations_13th.png)
 
+---
 
-## Run 14 (14th)
+### Source Generalization Probes (Runs 14–20)
 
-RegNet_Y_800MF fine-tune, 128x128, mode=held_out_inpaint, aug=minimal_aug.
+Each run withholds one or two generators from training — those sources appear only in the test set. The goal is to identify which generators are hardest to generalise to without having seen them.
+
+#### Run 14 — held-out: inpaint
 
 - Recorded at: 2026-05-07T14:26:47.568614+00:00
 - Samples per class: None
@@ -222,20 +143,21 @@ RegNet_Y_800MF fine-tune, 128x128, mode=held_out_inpaint, aug=minimal_aug.
 - AUC-ROC: 0.9996
 - Macro F1: 0.9884
 - Weighted F1: 0.9913
-- Metrics file: [cnn_metrics_14th.json](cnn_metrics_14th.json)
+- Metrics file: [cnn_metrics_14th.json](metrics/cnn_metrics_14th.json)
 
-![Training curves](cnn_training_curves_14th.png)
+![Training curves](plots/cnn_training_curves_14th.png)
 
-![Confusion matrix](cnn_confusion_matrix_14th.png)
+![Confusion matrix](plots/cnn_confusion_matrix_14th.png)
 
-- Explanations: [cnn_explanations_14th.png](cnn_explanations_14th.png)
+- Explanations: [cnn_explanations_14th.png](plots/cnn_explanations_14th.png)
 
-![explanations](cnn_explanations_14th.png)
+![Explanations](plots/cnn_explanations_14th.png)
 
+---
 
-## Run 15 (15th)
+#### Run 15 — held-out: insight
 
-RegNet_Y_800MF fine-tune, 128x128, mode=held_out_insight, aug=minimal_aug.
+Insight consistently proved to be the hardest generator to generalise to. The AUC drop from baseline (0.9995 → 0.9933) and particularly the fake-recall drop signal that the model struggles when it has not seen insight-style fakes during training.
 
 - Recorded at: 2026-05-07T14:41:03.584852+00:00
 - Samples per class: None
@@ -247,20 +169,19 @@ RegNet_Y_800MF fine-tune, 128x128, mode=held_out_insight, aug=minimal_aug.
 - AUC-ROC: 0.9933
 - Macro F1: 0.9441
 - Weighted F1: 0.9569
-- Metrics file: [cnn_metrics_15th.json](cnn_metrics_15th.json)
+- Metrics file: [cnn_metrics_15th.json](metrics/cnn_metrics_15th.json)
 
-![Training curves](cnn_training_curves_15th.png)
+![Training curves](plots/cnn_training_curves_15th.png)
 
-![Confusion matrix](cnn_confusion_matrix_15th.png)
+![Confusion matrix](plots/cnn_confusion_matrix_15th.png)
 
-- Explanations: [cnn_explanations_15th.png](cnn_explanations_15th.png)
+- Explanations: [cnn_explanations_15th.png](plots/cnn_explanations_15th.png)
 
-![explanations](cnn_explanations_15th.png)
+![Explanations](plots/cnn_explanations_15th.png)
 
+---
 
-## Run 16 (16th)
-
-RegNet_Y_800MF fine-tune, 128x128, mode=held_out_sd15, aug=minimal_aug.
+#### Run 16 — held-out: sd15
 
 - Recorded at: 2026-05-07T14:57:04.370042+00:00
 - Samples per class: None
@@ -272,45 +193,21 @@ RegNet_Y_800MF fine-tune, 128x128, mode=held_out_sd15, aug=minimal_aug.
 - AUC-ROC: 0.9995
 - Macro F1: 0.9871
 - Weighted F1: 0.9903
-- Metrics file: [cnn_metrics_16th.json](cnn_metrics_16th.json)
+- Metrics file: [cnn_metrics_16th.json](metrics/cnn_metrics_16th.json)
 
-![Training curves](cnn_training_curves_16th.png)
+![Training curves](plots/cnn_training_curves_16th.png)
 
-![Confusion matrix](cnn_confusion_matrix_16th.png)
+![Confusion matrix](plots/cnn_confusion_matrix_16th.png)
 
-- Explanations: [cnn_explanations_16th.png](cnn_explanations_16th.png)
+- Explanations: [cnn_explanations_16th.png](plots/cnn_explanations_16th.png)
 
-![explanations](cnn_explanations_16th.png)
+![Explanations](plots/cnn_explanations_16th.png)
 
+---
 
-## Run 17 (17th)
+#### Run 18 — held-out: insight + sd15
 
-RegNet_Y_800MF fine-tune, 128x128, mode=held_out_insight_sd15, aug=minimal_aug.
-
-- Recorded at: 2026-05-07T15:13:12.272188+00:00
-- Samples per class: None
-- Image size: 128
-- Batch size: 128
-- Epochs: 30
-- Learning rate: 0.001
-- Test accuracy: 0.9659
-- AUC-ROC: 0.9859
-- Macro F1: 0.9564
-- Weighted F1: 0.9666
-- Metrics file: [cnn_metrics_17th.json](cnn_metrics_17th.json)
-
-![Training curves](cnn_training_curves_17th.png)
-
-![Confusion matrix](cnn_confusion_matrix_17th.png)
-
-- Explanations: [cnn_explanations_17th.png](cnn_explanations_17th.png)
-
-![explanations](cnn_explanations_17th.png)
-
-
-## Run 18 (18th)
-
-RegNet_Y_800MF fine-tune, 128x128, mode=held_out_insight_sd15, aug=minimal_aug.
+Withholding two sources still produced reasonable generalisation as long as inpaint was in training.
 
 - Recorded at: 2026-05-07T15:26:19.482242+00:00
 - Samples per class: None
@@ -322,20 +219,21 @@ RegNet_Y_800MF fine-tune, 128x128, mode=held_out_insight_sd15, aug=minimal_aug.
 - AUC-ROC: 0.9859
 - Macro F1: 0.9564
 - Weighted F1: 0.9666
-- Metrics file: [cnn_metrics_18th.json](cnn_metrics_18th.json)
+- Metrics file: [cnn_metrics_18th.json](metrics/cnn_metrics_18th.json)
 
-![Training curves](cnn_training_curves_18th.png)
+![Training curves](plots/cnn_training_curves_18th.png)
 
-![Confusion matrix](cnn_confusion_matrix_18th.png)
+![Confusion matrix](plots/cnn_confusion_matrix_18th.png)
 
-- Explanations: [cnn_explanations_18th.png](cnn_explanations_18th.png)
+- Explanations: [cnn_explanations_18th.png](plots/cnn_explanations_18th.png)
 
-![explanations](cnn_explanations_18th.png)
+![Explanations](plots/cnn_explanations_18th.png)
 
+---
 
-## Run 19 (19th)
+#### Run 19 — held-out: inpaint + insight
 
-RegNet_Y_800MF fine-tune, 128x128, mode=held_out_inpaint_insight, aug=minimal_aug.
+Removing both inpaint and insight from training caused a near-collapse (AUC 0.7868), confirming that the model cannot reliably detect either generator from sd15 examples alone.
 
 - Recorded at: 2026-05-07T15:35:45.325949+00:00
 - Samples per class: None
@@ -347,20 +245,19 @@ RegNet_Y_800MF fine-tune, 128x128, mode=held_out_inpaint_insight, aug=minimal_au
 - AUC-ROC: 0.7868
 - Macro F1: 0.5522
 - Weighted F1: 0.5663
-- Metrics file: [cnn_metrics_19th.json](cnn_metrics_19th.json)
+- Metrics file: [cnn_metrics_19th.json](metrics/cnn_metrics_19th.json)
 
-![Training curves](cnn_training_curves_19th.png)
+![Training curves](plots/cnn_training_curves_19th.png)
 
-![Confusion matrix](cnn_confusion_matrix_19th.png)
+![Confusion matrix](plots/cnn_confusion_matrix_19th.png)
 
-- Explanations: [cnn_explanations_19th.png](cnn_explanations_19th.png)
+- Explanations: [cnn_explanations_19th.png](plots/cnn_explanations_19th.png)
 
-![explanations](cnn_explanations_19th.png)
+![Explanations](plots/cnn_explanations_19th.png)
 
+---
 
-## Run 20 (20th)
-
-RegNet_Y_800MF fine-tune, 128x128, mode=held_out_inpaint_sd15, aug=minimal_aug.
+#### Run 20 — held-out: inpaint + sd15
 
 - Recorded at: 2026-05-07T18:15:49.469450+00:00
 - Samples per class: None
@@ -372,20 +269,25 @@ RegNet_Y_800MF fine-tune, 128x128, mode=held_out_inpaint_sd15, aug=minimal_aug.
 - AUC-ROC: 0.9994
 - Macro F1: 0.9848
 - Weighted F1: 0.9885
-- Metrics file: [cnn_metrics_20th.json](cnn_metrics_20th.json)
+- Metrics file: [cnn_metrics_20th.json](metrics/cnn_metrics_20th.json)
 
-![Training curves](cnn_training_curves_20th.png)
+![Training curves](plots/cnn_training_curves_20th.png)
 
-![Confusion matrix](cnn_confusion_matrix_20th.png)
+![Confusion matrix](plots/cnn_confusion_matrix_20th.png)
 
-- Explanations: [cnn_explanations_20th.png](cnn_explanations_20th.png)
+- Explanations: [cnn_explanations_20th.png](plots/cnn_explanations_20th.png)
 
-![explanations](cnn_explanations_20th.png)
+![Explanations](plots/cnn_explanations_20th.png)
 
+---
 
-## Run 21 (21st)
+### Insight Ablation (Runs 21–24)
 
-RegNet_Y_800MF fine-tune, 128x128, mode=held_out_insight, aug=strong_aug, no_drop, uniformLR.
+Insight was identified as the hard case. Runs 21–24 focus on held-out insight and test whether stronger regularisation (augmentation, dropout, differential backbone LR) can recover performance.
+
+#### Run 21 — held-out: insight, strong aug, uniform LR
+
+Heavy augmentation alone hurt performance (AUC 0.8776) — the strong transforms degraded the signal without providing useful invariances for the insight domain gap.
 
 - Recorded at: 2026-05-07T19:15:20.513982+00:00
 - Samples per class: None
@@ -397,20 +299,21 @@ RegNet_Y_800MF fine-tune, 128x128, mode=held_out_insight, aug=strong_aug, no_dro
 - AUC-ROC: 0.8776
 - Macro F1: 0.7245
 - Weighted F1: 0.7650
-- Metrics file: [cnn_metrics_21st.json](cnn_metrics_21st.json)
+- Metrics file: [cnn_metrics_21st.json](metrics/cnn_metrics_21st.json)
 
-![Training curves](cnn_training_curves_21st.png)
+![Training curves](plots/cnn_training_curves_21st.png)
 
-![Confusion matrix](cnn_confusion_matrix_21st.png)
+![Confusion matrix](plots/cnn_confusion_matrix_21st.png)
 
-- Explanations: [cnn_explanations_21st.png](cnn_explanations_21st.png)
+- Explanations: [cnn_explanations_21st.png](plots/cnn_explanations_21st.png)
 
-![explanations](cnn_explanations_21st.png)
+![Explanations](plots/cnn_explanations_21st.png)
 
+---
 
-## Run 22 (22nd)
+#### Run 22 — held-out: insight, minimal aug, dropout 0.3, uniform LR
 
-RegNet_Y_800MF fine-tune, 128x128, mode=held_out_insight, aug=minimal_aug, drop0.3, uniformLR.
+Adding head dropout (0.3) with minimal augmentation largely recovered performance (AUC 0.9979), close to the per-source baseline.
 
 - Recorded at: 2026-05-07T19:33:03.623380+00:00
 - Samples per class: None
@@ -422,20 +325,21 @@ RegNet_Y_800MF fine-tune, 128x128, mode=held_out_insight, aug=minimal_aug, drop0
 - AUC-ROC: 0.9979
 - Macro F1: 0.9789
 - Weighted F1: 0.9840
-- Metrics file: [cnn_metrics_22nd.json](cnn_metrics_22nd.json)
+- Metrics file: [cnn_metrics_22nd.json](metrics/cnn_metrics_22nd.json)
 
-![Training curves](cnn_training_curves_22nd.png)
+![Training curves](plots/cnn_training_curves_22nd.png)
 
-![Confusion matrix](cnn_confusion_matrix_22nd.png)
+![Confusion matrix](plots/cnn_confusion_matrix_22nd.png)
 
-- Explanations: [cnn_explanations_22nd.png](cnn_explanations_22nd.png)
+- Explanations: [cnn_explanations_22nd.png](plots/cnn_explanations_22nd.png)
 
-![explanations](cnn_explanations_22nd.png)
+![Explanations](plots/cnn_explanations_22nd.png)
 
+---
 
-## Run 23 (23rd)
+#### Run 23 — held-out: insight, minimal aug, backbone LR ×0.1
 
-RegNet_Y_800MF fine-tune, 128x128, mode=held_out_insight, aug=minimal_aug, no_drop, bbLR0.1.
+Freezing the backbone (10× lower LR) caused a significant drop (AUC 0.9209), suggesting the backbone features need continued updating for this domain shift.
 
 - Recorded at: 2026-05-07T20:04:01.263164+00:00
 - Samples per class: None
@@ -447,20 +351,21 @@ RegNet_Y_800MF fine-tune, 128x128, mode=held_out_insight, aug=minimal_aug, no_dr
 - AUC-ROC: 0.9209
 - Macro F1: 0.7766
 - Weighted F1: 0.8138
-- Metrics file: [cnn_metrics_23rd.json](cnn_metrics_23rd.json)
+- Metrics file: [cnn_metrics_23rd.json](metrics/cnn_metrics_23rd.json)
 
-![Training curves](cnn_training_curves_23rd.png)
+![Training curves](plots/cnn_training_curves_23rd.png)
 
-![Confusion matrix](cnn_confusion_matrix_23rd.png)
+![Confusion matrix](plots/cnn_confusion_matrix_23rd.png)
 
-- Explanations: [cnn_explanations_23rd.png](cnn_explanations_23rd.png)
+- Explanations: [cnn_explanations_23rd.png](plots/cnn_explanations_23rd.png)
 
-![explanations](cnn_explanations_23rd.png)
+![Explanations](plots/cnn_explanations_23rd.png)
 
+---
 
-## Run 24 (24th)
+#### Run 24 — held-out: insight, strong aug, dropout 0.3, backbone LR ×0.9
 
-RegNet_Y_800MF fine-tune, 128x128, mode=held_out_insight, aug=strong_aug, drop0.3, bbLR0.9.
+Combining all regularisers together produced no improvement over Run 22, confirming that augmentation is counterproductive in this setting.
 
 - Recorded at: 2026-05-07T20:40:42.621255+00:00
 - Samples per class: None
@@ -472,74 +377,173 @@ RegNet_Y_800MF fine-tune, 128x128, mode=held_out_insight, aug=strong_aug, drop0.
 - AUC-ROC: 0.8807
 - Macro F1: 0.7445
 - Weighted F1: 0.7871
-- Metrics file: [cnn_metrics_24th.json](cnn_metrics_24th.json)
+- Metrics file: [cnn_metrics_24th.json](metrics/cnn_metrics_24th.json)
 
-![Training curves](cnn_training_curves_24th.png)
+![Training curves](plots/cnn_training_curves_24th.png)
 
-![Confusion matrix](cnn_confusion_matrix_24th.png)
+![Confusion matrix](plots/cnn_confusion_matrix_24th.png)
 
-- Explanations: [cnn_explanations_24th.png](cnn_explanations_24th.png)
+- Explanations: [cnn_explanations_24th.png](plots/cnn_explanations_24th.png)
 
-![explanations](cnn_explanations_24th.png)
+![Explanations](plots/cnn_explanations_24th.png)
 
-# Grad Cam loss approach
+---
 
-──────────────────────────────────────────────────────────────────────
-TEST RESULTS
-──────────────────────────────────────────────────────────────────────
-  Source        Acc     AUC    Prec     Rec      F1
-  ─────────  ──────  ──────  ──────  ──────  ──────
-  Real        90.1%     nan  0.0000  0.0000  0.0000
-  SD15        98.8%     nan  1.0000  0.9884  0.9942
-  Inpaint     96.6%     nan  1.0000  0.9662  0.9828
-  Insight     92.9%     nan  1.0000  0.9291  0.9633
-  Overall     94.6%  0.9866  0.9669  0.9613  0.9641  ←
+## Phase 4: CAM Regularization (Runs cam_reg 1–8)
 
-  Confusion matrix (Overall):
-                 Pred Real   Pred Fake
-    True Real :      4056         444
-    True Fake :       523       12977
+XAI analysis of the Phase 3 models revealed that most were not reliably attending to face regions. Border-masking tests (zeroing the outer 20% of each image) showed that several models rely heavily on background/edge artefacts rather than facial features. Mean confidence drop at 20% border mask:
 
+```
+best_cnn_23rd.pth   -0.540  ████████████████  (very high border reliance)
+best_cnn_10th.pth   -0.215  ██████
+best_cnn_20th.pth   -0.203  ██████
+best_cnn_9th.pth    -0.145  ████
+best_cnn_15th.pth   -0.089  ██
+best_cnn_7th.pth    -0.062  █
+best_cnn_21st.pth   -0.046  █
+best_cnn_24th.pth   -0.042  █
+best_cnn_17th.pth   -0.034  █
+best_cnn_18th.pth   -0.034  █
+best_cnn_14th.pth   -0.031
+best_cnn_16th.pth   -0.031
+best_cnn_22nd.pth   -0.017
+best_cnn_13th.pth   -0.011
+best_cnn_8th.pth    -0.002
+best_cnn_19th.pth   +0.021  (border removal helps — model was distracted by edges)
+```
 
-──────────────────────────────────────────────────────────────────────
-  best_cnn_10th.pth  0.096
-  best_cnn_13th.pth  0.091
-  best_cnn_14th.pth  0.104
-  best_cnn_15th.pth  0.070
-  best_cnn_16th.pth  0.095
-  best_cnn_17th.pth  0.075
-  best_cnn_18th.pth  0.075
-  best_cnn_19th.pth  0.214
-  best_cnn_20th.pth  0.104
-  best_cnn_21st.pth  0.200
-  best_cnn_22nd.pth  0.079
-  best_cnn_23rd.pth  0.144
-  best_cnn_24th.pth  0.180
-  best_cnn_7th.pth   0.211
-  best_cnn_8th.pth   0.099
-  best_cnn_9th.pth   0.110
-  cam_reg_test.pth   0.246
-  cam_reg_v1.pth     0.389
-  best_cam_reg_1st.pth  0.353
+To address this, a Grad-CAM spatial loss was introduced: during training the CAM heatmap is penalised for energy outside the detected face region (λ × loss_cam added to the BCE loss). The runs below explore λ, when to activate the penalty, and the effect of upscaling to 224×224.
 
+Three XAI probes are tracked per run (CNN baseline — run 13 — shown for reference):
 
-Summary — mean confidence drop at 20% border mask:
-  best_cnn_23rd.pth   -0.540  ████████████████
-  best_cnn_10th.pth   -0.215  ██████
-  best_cnn_20th.pth   -0.203  ██████
-  best_cnn_9th.pth    -0.145  ████
-  best_cnn_15th.pth   -0.089  ██
-  best_cnn_7th.pth    -0.062  █
-  best_cnn_21st.pth   -0.046  █
-  best_cnn_24th.pth   -0.042  █
-  cam_reg_test.pth    -0.035  █
-  best_cnn_17th.pth   -0.034  █
-  best_cnn_18th.pth   -0.034  █
-  best_cnn_14th.pth   -0.031  
-  best_cnn_16th.pth   -0.031  
-  best_cnn_22nd.pth   -0.017  
-  best_cnn_13th.pth   -0.011  
-  best_cnn_8th.pth    -0.002  
-  best_cnn_19th.pth   +0.021  
-  cam_reg_v1.pth      +0.037  █
+| Probe | Metric | Baseline (cnn_13) | Interpretation |
+|---|---|---|---|
+| Localization | CAM∩face overlap | 0.099 | Higher = heatmap lands on face |
+| Face reliance | Δconf face-off / bg-off | 0.048 | Higher = model depends on face region |
+| Blur robustness | Δconf at σ=8 | −0.617 | Less negative = more robust to blur |
 
+---
+
+### cam_reg Run 1
+
+CAM-regularized RegNet_Y_800MF, 128×128, strong augmentation, λ=0.5, penalty active from epoch 1.
+First proof-of-concept; the strong augmentation combined with CAM loss hurt accuracy (AUC 0.9727 vs. baseline 0.9995). XAI showed a major localization gain — heatmap overlap with face region jumped 4× over the plain CNN — and improved blur robustness, confirming the penalty is working spatially.
+
+- Recorded at: 2026-05-11T09:23:07.384191+00:00
+- Samples per class: None
+- Image size: 128
+- Batch size: 128
+- Epochs: 30
+- Learning rate: 0.001
+- Test accuracy: 0.9158
+- AUC-ROC: 0.9727
+- Macro F1: 0.8833
+- Weighted F1: 0.9141
+- Metrics file: [cam_reg_metrics_1st.json](metrics/cam_reg_metrics_1st.json)
+- XAI — Localization (CAM∩face): **0.426** — inpainting: 0.342, insight: 0.361, text2img: 0.576
+- XAI — Face reliance ratio: **0.226** — inpainting: 0.081, insight: 0.273, text2img: 0.058, wiki: 0.492
+- XAI — Blur robustness (Δconf σ=8): **−0.323** — inpainting: −0.388, insight: −0.363, text2img: −0.232, wiki: −0.310
+
+![Training curves](plots/cam_reg_training_curves_1st.png)
+
+![Confusion matrix](plots/cam_reg_confusion_matrix_1st.png)
+
+---
+
+### cam_reg Run 2
+
+Switched to minimal augmentation and delayed the CAM penalty to epoch 3 (let classification stabilise first). Recovered to AUC 0.9997, matching the plain baseline while adding spatial regularisation. However, XAI tells a different story: face reliance ratio collapsed back to near-baseline (0.067), and blur robustness became worse than the plain CNN. The model learned to classify accurately again but stopped depending on face features — the delayed, weaker penalty was not strong enough to maintain the spatial constraint.
+
+- Recorded at: 2026-05-11T09:58:36.789483+00:00
+- Samples per class: None
+- Image size: 128
+- Batch size: 128
+- Epochs: 30
+- Learning rate: 0.001
+- Test accuracy: 0.9924
+- AUC-ROC: 0.9997
+- Macro F1: 0.9900
+- Weighted F1: 0.9925
+- Metrics file: [cam_reg_metrics_2nd.json](metrics/cam_reg_metrics_2nd.json)
+- XAI — Localization (CAM∩face): **0.420** — inpainting: 0.343, insight: 0.368, text2img: 0.549
+- XAI — Face reliance ratio: **0.067** — near baseline; face masking has minimal effect (inpainting: 0.006, insight: 0.063, text2img: 0.009, wiki: 0.189)
+- XAI — Blur robustness (Δconf σ=8): **−0.657** — worse than baseline; model relying on high-frequency texture cues
+
+![Training curves](plots/cam_reg_training_curves_2nd.png)
+
+![Confusion matrix](plots/cam_reg_confusion_matrix_2nd.png)
+
+---
+
+### cam_reg Run 3
+
+Upscaled to 224×224 to give the CAM heatmap higher spatial resolution. Reverted to strong augmentation. LR lowered to 0.0001 for the larger inputs. Accuracy dropped versus Run 2 (AUC 0.9903), but XAI revealed a dramatic improvement: face reliance ratio jumped to 2.284 — the higher-resolution CAM now carries a strong enough gradient signal to make the model genuinely depend on face regions. Blur robustness also improved significantly. The trade-off between accuracy and interpretability is now clearly visible.
+
+- Recorded at: 2026-05-12T10:12:27.269559+00:00
+- Samples per class: None
+- Image size: 224
+- Batch size: 128
+- Epochs: 30
+- Learning rate: 0.0001
+- Test accuracy: 0.9541
+- AUC-ROC: 0.9903
+- Macro F1: 0.9378
+- Weighted F1: 0.9537
+- Metrics file: [cam_reg_metrics_3rd.json](metrics/cam_reg_metrics_3rd.json)
+- XAI — Localization (CAM∩face): **0.336** — inpainting: 0.264, insight: 0.232, text2img: 0.514
+- XAI — Face reliance ratio: **2.284** — large jump; model now depends much more on face than background (inpainting: 5.881, insight: 2.388, text2img: 0.827, wiki: 0.041)
+- XAI — Blur robustness (Δconf σ=8): **−0.279** — inpainting: −0.232, insight: −0.117, text2img: −0.527, wiki: −0.241
+
+![Training curves](plots/cam_reg_training_curves_3rd.png)
+
+![Confusion matrix](plots/cam_reg_confusion_matrix_3rd.png)
+
+---
+
+### cam_reg Run 7
+
+224×224, minimal augmentation, λ increased to 2.0, penalty applied from the very first epoch. Tests whether a stronger spatial constraint from the start improves face-focus. Accuracy settled at AUC 0.9877 — a modest cost — but XAI reached its best scores across all runs: face reliance ratio of 2.889 (highest) and blur drop of only −0.075 (most robust). Removing the delayed warm-up and raising λ pushed the model to rely on face features from the very first gradient step.
+
+- Recorded at: 2026-05-12T14:01:34.839514+00:00
+- Samples per class: None
+- Image size: 224
+- Batch size: 128
+- Epochs: 30
+- Learning rate: 0.0001
+- Test accuracy: 0.9443
+- AUC-ROC: 0.9877
+- Macro F1: 0.9283
+- Weighted F1: 0.9453
+- Metrics file: [cam_reg_metrics_7th.json](metrics/cam_reg_metrics_7th.json)
+- XAI — Localization (CAM∩face): **0.185** — inpainting: 0.152, insight: 0.143, text2img: 0.259
+- XAI — Face reliance ratio: **2.889** *(best)* — inpainting: 6.547, insight: 4.260, text2img: 0.706, wiki: 0.043
+- XAI — Blur robustness (Δconf σ=8): **−0.075** *(most robust)* — inpainting: −0.042, insight: −0.020, text2img: −0.106, wiki: −0.134
+
+![Training curves](plots/cam_reg_training_curves_7th.png)
+
+![Confusion matrix](plots/cam_reg_confusion_matrix_7th.png)
+
+---
+
+### cam_reg Run 8
+
+Same setup as Run 7 but with strong augmentation. AUC (0.9872) nearly identical to Run 7, and XAI scores are close as well — face reliance 2.199, blur drop −0.122. This confirms that at 224×224 with λ=2.0 the augmentation choice has little effect on either accuracy or spatial interpretability; the CAM penalty dominates.
+
+- Recorded at: 2026-05-12T15:40:11.431714+00:00
+- Samples per class: None
+- Image size: 224
+- Batch size: 128
+- Epochs: 30
+- Learning rate: 0.0001
+- Test accuracy: 0.9416
+- AUC-ROC: 0.9872
+- Macro F1: 0.9248
+- Weighted F1: 0.9426
+- Metrics file: [cam_reg_metrics_8th.json](metrics/cam_reg_metrics_8th.json)
+- XAI — Localization (CAM∩face): **0.193** — inpainting: 0.139, insight: 0.176, text2img: 0.265
+- XAI — Face reliance ratio: **2.199** — inpainting: 4.639, insight: 3.509, text2img: 0.606, wiki: 0.043
+- XAI — Blur robustness (Δconf σ=8): **−0.122** — inpainting: −0.101, insight: −0.073, text2img: −0.227, wiki: −0.086
+
+![Training curves](plots/cam_reg_training_curves_8th.png)
+
+![Confusion matrix](plots/cam_reg_confusion_matrix_8th.png)

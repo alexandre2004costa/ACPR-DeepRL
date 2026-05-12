@@ -183,8 +183,8 @@ def parse_args() -> argparse.Namespace:
         epilog=__doc__,
     )
     p.add_argument("--checkpoints", "-c", nargs="+", type=Path, default=None,
-                   help="Checkpoint names (in results/cnn/) or full paths. "
-                        "Default: all .pth in results/cnn/.")
+                   help="Checkpoint names (in results/cnn/models/) or full paths. "
+                        "Default: all .pth in results/cnn/models/.")
     p.add_argument("--sources", "-s", nargs="+", default=None,
                    help="Source folder names to evaluate. Default: all non-facezoom.")
     p.add_argument("--n", type=int, default=100,

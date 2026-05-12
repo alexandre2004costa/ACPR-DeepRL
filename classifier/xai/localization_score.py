@@ -9,7 +9,7 @@ Usage:
   # Compare specific checkpoints
   python localization_score.py --checkpoints best_cnn_13th.pth best_cnn_24th.pth
 
-  # All checkpoints in results/cnn/, 50 images per source
+  # All checkpoints in results/cnn/models/, 50 images per source
   python localization_score.py --n 50
 
   # Save CSV
@@ -94,8 +94,8 @@ def parse_args() -> argparse.Namespace:
         epilog=__doc__,
     )
     p.add_argument("--checkpoints", "-c", nargs="+", type=Path, default=None,
-                   help="Checkpoint file names (in results/cnn/) or full paths. "
-                        "Default: all .pth in results/cnn/.")
+                   help="Checkpoint file names (in results/cnn/models/) or full paths. "
+                        "Default: all .pth in results/cnn/models/.")
     p.add_argument("--sources", "-s", nargs="+", default=None,
                    help="Data source folder names to evaluate. Default: all discovered.")
     p.add_argument("--n", type=int, default=50,
