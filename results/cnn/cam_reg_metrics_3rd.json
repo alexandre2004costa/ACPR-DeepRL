@@ -1,0 +1,41 @@
+{
+  "recorded_at_utc": "2026-05-12T10:12:27.269559+00:00",
+  "run_index": 3,
+  "run_label": "3rd",
+  "run_notes": "CAM-regularized RegNet_Y_800MF, 224x224, strong_aug, no_drop, lam0.5_ep3-15.",
+  "artifacts": {
+    "model": "best_cam_reg_3rd.pth",
+    "training_curves": "cam_reg_training_curves_3rd.png",
+    "confusion_matrix": "cam_reg_confusion_matrix_3rd.png",
+    "metrics": "cam_reg_metrics_3rd.json"
+  },
+  "config": {
+    "img_size": 224,
+    "batch_size": 128,
+    "epochs": 30,
+    "learning_rate": 0.0001,
+    "backbone_lr_factor": 1.0,
+    "val_split": 0.15,
+    "test_split": 0.15,
+    "strong_augmentation": true,
+    "dropout_head": 0.0,
+    "lambda_max": 0.5,
+    "lambda_start": 3,
+    "lambda_end": 15,
+    "model": "RegNet_Y_800MF + CAM regularization",
+    "sources": [
+      "Real",
+      "SD15",
+      "Inpaint",
+      "Insight"
+    ]
+  },
+  "metrics": {
+    "test_accuracy": 0.9540555555555555,
+    "auc_roc": 0.9902709465020576,
+    "macro_f1": 0.9378043764134791,
+    "weighted_f1": 0.9537005412084675,
+    "fake_precision": 0.9624844901831983,
+    "fake_recall": 0.9768148148148148
+  }
+}
