@@ -34,7 +34,7 @@ PROJECT_ROOT = next(
 sys.path.insert(0, str(SCRIPT_DIR))
 
 from cnn_ui import (
-    load_model, INFER_TRANSFORM, IMG_EXTS, CNN_DIR, DATA_DIR,
+    load_model, predict, INFER_TRANSFORM, IMG_EXTS, CNN_DIR, DATA_DIR,
     discover_sources, CLASSES,
 )
 
@@ -88,9 +88,9 @@ def evaluate_source(
 
         for pct in mask_pcts:
             t = apply_border_mask(tensor, pct)
-            with torch.no_grad():
-                prob = model(t.to(device)).sigmoid().item()
-            pred = 1 if prob >= 0.5 else 0
+            # predict() handles both legacy 1-output (sigmoid) and 2-class
+            # softmax heads, returning P(fake) as the third value.
+            pred, _, prob = predict(model, t, device)
             conf = prob if true_label == 1 else (1.0 - prob)
             buckets[pct]["confs"].append(conf)
             buckets[pct]["correct"].append(int(pred == true_label))
@@ -175,8 +175,11 @@ def main() -> None:
     if not ckpt_paths:
         sys.exit("No checkpoints found.")
 
-    # Resolve sources
-    all_sources = discover_sources(DATA_DIR)
+    # Resolve sources — always exclude facezoom folders
+    all_sources = {
+        k: v for k, v in discover_sources(DATA_DIR).items()
+        if "facezoom" not in k.lower()
+    }
     if args.sources:
         sources = {k: all_sources[k] for k in args.sources if k in all_sources}
     else:

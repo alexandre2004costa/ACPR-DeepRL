@@ -114,17 +114,28 @@ class CAMFaceLoss(nn.Module):
         self._features = output               # (B, C, H_cam, W_cam), grad-connected
 
     def _fc_weight(self) -> torch.Tensor:
+        """Direction-in-feature-space that increases the fake-class score.
+
+        Single-output BCE head: return the lone weight row (shape (1, C)).
+        Two-class softmax head: return w_fake - w_real, which is the gradient
+        of (logit_fake - logit_real) and therefore the direction the softmax
+        decision boundary actually cares about.
+        """
         fc = self._model.fc
         linear = next((m for m in fc if isinstance(m, nn.Linear)), fc) \
             if isinstance(fc, nn.Sequential) else fc
-        return linear.weight                  # (1, C)
+        w = linear.weight
+        if w.shape[0] == 1:
+            return w                          # (1, C)  legacy
+        return w[1:2] - w[0:1]                # (1, C)  fake direction for 2-class
 
     # ── public API ────────────────────────────────────────────────────────────
     def set_lambda(self, lam: float):
         self.lambda_reg = lam
 
     def forward(self, face_masks: torch.Tensor | None = None,
-                batch_size: int | None = None) -> torch.Tensor:
+                batch_size: int | None = None,
+                labels:     torch.Tensor | None = None) -> torch.Tensor:
         """
         Call after model(imgs) in the training loop.
 
@@ -135,6 +146,10 @@ class CAMFaceLoss(nn.Module):
             When None, the fixed center-ellipse is broadcast over the batch
             (pass batch_size in that case).
         batch_size : required only when face_masks is None.
+        labels     : (B,) or (B, 1) tensor of labels (0=real, 1=fake). When
+            provided, the penalty is only applied to fake images — there is
+            no meaningful "real-evidence" CAM to localise, so penalising
+            reals just biases the model toward predicting fake.
 
         Returns
         -------
@@ -174,7 +189,16 @@ class CAMFaceLoss(nn.Module):
             mask_cam = mask_cam.unsqueeze(0).expand(B, -1, -1)
 
         face_score = (cam_norm * mask_cam).sum(dim=(1, 2))  # (B,)
-        return self.lambda_reg * (1.0 - face_score).mean()
+        per_image  = 1.0 - face_score                       # (B,)
+
+        if labels is not None:
+            fake_mask = (labels.view(-1).to(dev).float() > 0.5).float()
+            n_fake    = fake_mask.sum()
+            loss      = (per_image * fake_mask).sum() / (n_fake + 1e-8)
+        else:
+            loss = per_image.mean()
+
+        return self.lambda_reg * loss
 
 
 # ── Dataset wrapper with per-image face masks ─────────────────────────────────

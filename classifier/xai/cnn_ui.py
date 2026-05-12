@@ -92,13 +92,13 @@ def discover_sources(data_dir: Path) -> dict[str, tuple[Path, int | None]]:
 def load_model(path: Path, device: torch.device) -> nn.Module:
     state = torch.load(path, map_location=device, weights_only=False)
     if "fc.1.weight" in state:
-        in_features = state["fc.1.weight"].shape[1]
+        out_features, in_features = state["fc.1.weight"].shape
         model = regnet_y_800mf(weights=None)
-        model.fc = nn.Sequential(nn.Dropout(p=0.3), nn.Linear(in_features, 1))
+        model.fc = nn.Sequential(nn.Dropout(p=0.3), nn.Linear(in_features, out_features))
     elif "fc.weight" in state:
-        in_features = state["fc.weight"].shape[1]
+        out_features, in_features = state["fc.weight"].shape
         model = regnet_y_800mf(weights=None)
-        model.fc = nn.Linear(in_features, 1)
+        model.fc = nn.Linear(in_features, out_features)
     else:
         raise ValueError("Cannot determine fc structure from this checkpoint.")
     model.load_state_dict(state)
@@ -116,15 +116,28 @@ def model_info(path: Path) -> str:
 # ── Inference & XAI ──────────────────────────────────────────────────────────
 def predict(model: nn.Module, tensor: torch.Tensor, device: torch.device):
     with torch.no_grad():
-        logit = model(tensor.to(device)).squeeze().item()
-    prob_fake = float(torch.sigmoid(torch.tensor(logit)))
+        out = model(tensor.to(device)).squeeze(0)   # drop batch dim only
+    if out.dim() == 0 or out.numel() == 1:
+        # Legacy single-output BCE head.
+        prob_fake = float(torch.sigmoid(out).item())
+    else:
+        # 2-class softmax head: [logit_real, logit_fake]
+        prob_fake = float(torch.softmax(out, dim=-1)[1].item())
     pred = 1 if prob_fake >= 0.5 else 0
     conf = prob_fake if pred == 1 else 1.0 - prob_fake
     return pred, conf, prob_fake
 
 
 def _class_score(logit: torch.Tensor, pred_class: int) -> torch.Tensor:
-    return logit if pred_class == 1 else -logit
+    """Scalar to backprop for class-discriminative XAI.
+
+    - Single-output BCE head: use +logit for fake, -logit for real (legacy).
+    - 2-class softmax head: use the class's own logit; the resulting gradient
+      points toward features that increase that class's score.
+    """
+    if logit.dim() == 0 or logit.numel() == 1:
+        return logit if pred_class == 1 else -logit
+    return logit[pred_class]
 
 
 def compute_saliency(model: nn.Module, tensor: torch.Tensor,
@@ -158,6 +171,7 @@ def compute_gradcam(model: nn.Module, tensor: torch.Tensor,
     grad = gradients[0].detach()
     weights = grad.mean(dim=(2, 3), keepdim=True)
     cam = torch.relu((weights * act).sum(dim=1)).squeeze().cpu().numpy()
+    #cam = (weights * act).sum(dim=1).squeeze().cpu().numpy()
     lo, hi = cam.min(), cam.max()
     return (cam - lo) / (hi - lo + 1e-8)
 
