@@ -11,10 +11,6 @@ no per-image YuNet detection needed during training.
 CAM is computed as  ReLU(W_fc ⊙ F)  — fc weights times trunk feature maps —
 fully differentiable, no second backward pass.
 
-Recommended λ warm-up:
-    epochs 0–4   → λ = 0      (let BCE stabilise)
-    epochs 5–14  → λ = 0→0.5  (linear ramp)
-    epochs 15+   → λ = 0.5
 """
 
 from __future__ import annotations

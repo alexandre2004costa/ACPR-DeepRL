@@ -28,7 +28,7 @@ from PIL import Image
 try:
     from tqdm import tqdm
 except ImportError:
-    def tqdm(it, **kw): return it   # type: ignore
+    def tqdm(it, **kw): return it  
 
 # ── paths ─────────────────────────────────────────────────────────────────────
 SCRIPT_DIR   = Path(__file__).resolve().parent
