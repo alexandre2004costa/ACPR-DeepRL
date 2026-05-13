@@ -42,7 +42,10 @@ from cnn_ui import (
     load_model, predict, INFER_TRANSFORM, IMG_EXTS, CNN_DIR, DATA_DIR,
     discover_sources, CLASSES, IMAGE_SIZE,
 )
-
+# from vt_ui import (
+#     load_model, predict, INFER_TRANSFORM, IMG_EXTS, VT_DIR, DATA_DIR,
+#     discover_sources, CLASSES, IMAGE_SIZE,
+# )
 
 # ── blur application ─────────────────────────────────────────────────────────
 def _odd_kernel(sigma: float) -> int:
@@ -168,6 +171,10 @@ def main() -> None:
         ckpt_paths = [p if p.exists() else CNN_DIR / p for p in args.checkpoints]
     else:
         ckpt_paths = sorted(CNN_DIR.glob("*.pth")) + sorted(CNN_DIR.glob("*.pt"))
+    # if args.checkpoints:
+    #     ckpt_paths = [p if p.exists() else VT_DIR / p for p in args.checkpoints]
+    # else:
+    #     ckpt_paths = sorted(VT_DIR.glob("*.pth")) + sorted(VT_DIR.glob("*.pt"))
     ckpt_paths = [p for p in ckpt_paths if p.exists()]
     if not ckpt_paths:
         sys.exit("No checkpoints found.")

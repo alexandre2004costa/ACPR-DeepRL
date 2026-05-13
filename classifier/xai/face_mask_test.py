@@ -45,6 +45,10 @@ from cnn_ui import (
     load_model, predict, INFER_TRANSFORM, IMG_EXTS, CNN_DIR, DATA_DIR,
     discover_sources, CLASSES, IMAGE_SIZE,
 )
+# from vt_ui import (
+#     load_model, predict, INFER_TRANSFORM, IMG_EXTS, VT_DIR, DATA_DIR,
+#     discover_sources, CLASSES, IMAGE_SIZE,
+# )
 
 BBOX_FILENAME = ".face_bboxes.json"
 FALLBACK_BBOX = (0.2, 0.1, 0.8, 0.9)   # used when YuNet didn't find a face
@@ -213,6 +217,10 @@ def main() -> None:
         ckpt_paths = [p if p.exists() else CNN_DIR / p for p in args.checkpoints]
     else:
         ckpt_paths = sorted(CNN_DIR.glob("*.pth")) + sorted(CNN_DIR.glob("*.pt"))
+    # if args.checkpoints:
+    #     ckpt_paths = [p if p.exists() else VT_DIR / p for p in args.checkpoints]
+    # else:
+    #     ckpt_paths = sorted(VT_DIR.glob("*.pth")) + sorted(VT_DIR.glob("*.pt"))
     ckpt_paths = [p for p in ckpt_paths if p.exists()]
     if not ckpt_paths:
         sys.exit("No checkpoints found.")
