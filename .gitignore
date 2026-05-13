@@ -4,4 +4,4 @@
 /models/face_detection_yunet_2023mar.onnx
 __pycache__
 generative/crash_log.txt
-generative/best_diff.pth
+/generative/best_diff.pth
