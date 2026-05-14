@@ -187,3 +187,19 @@ Added diff augmentation, DIFFAUG_POLICY = "color,translation,cutout"
     Inception Score                    2.8507  ↑ higher is better
     Precision                          0.6997  ↑ higher is better
     Recall                             0.3393  ↑ higher is better
+
+## Twelfth try 
+
+500 epoch train
+Added diff augmentation, DIFFAUG_POLICY = "color,translation,cutout".
+Increased image size to 128
+![output](epoch_500.png)
+
+    Metric                              Value  Direction
+    -------------------------------------------------------
+    FID                               30.1700  ↓ lower is better
+    MMD                                0.0020  ↓ lower is better
+    Sliced Wasserstein                 0.0468  ↓ lower is better
+    Inception Score                    3.2510  ↑ higher is better
+    Precision                          0.7170  ↑ higher is better
+    Recall                             0.5180  ↑ higher is better
