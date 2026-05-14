@@ -5,3 +5,5 @@
 __pycache__
 generative/crash_log.txt
 /generative/best_diff.pth
+/generative/diff_models
+generative/diff.py

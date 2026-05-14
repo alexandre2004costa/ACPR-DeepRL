@@ -24,8 +24,8 @@ from diff import (
 )
 
 # --- Configuration ---
-MODEL_PATH = "best_diff.pth" # CHANGE THIS to your actual .pth file name
-NUM_EVAL_SAMPLES = 1000       # How many images to compare (lower = faster, 10k+ = accurate)
+MODEL_PATH = "diff_models/diff_v7.pth" # CHANGE THIS to your actual .pth file name
+NUM_EVAL_SAMPLES = 3500       # How many images to compare (lower = faster, 10k+ = accurate)
 BATCH_SIZE = 64
 
 print(f"Using device: {DEVICE}")

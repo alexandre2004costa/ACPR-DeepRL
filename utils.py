@@ -23,7 +23,7 @@ from torch.optim import Adam
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
 
-REAL_DIR         = os.path.join(DATA_DIR, "wiki_facezoom_train")
+REAL_DIR         = os.path.join(DATA_DIR, "wiki")
 FAKE_DIR_SD15    = os.path.join(DATA_DIR, "text2img")
 FAKE_DIR_INPAINT = os.path.join(DATA_DIR, "inpainting")
 FAKE_DIR_INSIGHT = os.path.join(DATA_DIR, "insight")

@@ -122,7 +122,7 @@ IMAGE_SIZE = 64 | BATCH_SIZE = 64 | TIMESTEPS = 1000 | EPOCHS = 200
 IMAGE_SIZE = 32 | BATCH_SIZE = 64 | TIMESTEPS = 1000 | EPOCHS = 300
 ```
 
-- **Smaller image:** Since it's being run locally, the image size had to be scaled back to 32x32. This drastically reduced the VRAM footprint, allowing for much faster iteration times on a personal PC..
+- **Smaller image:** Since it's being run locally, the image size had to be scaled back to 32x32. This drastically reduced the VRAM footprint, allowing for much faster iteration times on a personal PC.
 
 - **Cosine learning rate:** Switched from a static learning rate to a CosineAnnealingLR scheduler (decaying from 1e-4 down to 1e-6). This solved the "melting" phase by acting like a painter's brush—starting with a thick brush to quickly learn macro facial layouts, and smoothly transitioning to a fine-tip brush to lock in crisp, delicate details without overshooting the math.
 
@@ -135,5 +135,25 @@ IMAGE_SIZE = 32 | BATCH_SIZE = 64 | TIMESTEPS = 1000 | EPOCHS = 300
 
 ![v7_1](v7_epoch200.png)
 ![v7_2](v7_epoch300.png)
+
+---
+
+## Version 7.5 — LDM
+
+**Config:**
+```
+IMAGE_SIZE = 128 | BATCH_SIZE = 64 | TIMESTEPS = 1000 | EPOCHS = 200
+```
+
+- **VAE Model:** Integrated the `tabilityai/sd-vae-ft-ema` pre-trained autoencoder (the engine behind Stable Diffusion 1.5). This model was chosen for its EMA-fine-tuned decoder, which preserves sharp edges and vibrant colors. It acts as a heavy-duty compressor, mathematically squashing the 128x128x3 RGB images down into a highly efficient 16x16x4 latent grid.
+
+- **LDM Approach:** Transitioned the architecture from pure Pixel-Space to a Latent Diffusion Model (LDM). The U-Net was trained exclusively on adding and removing noise from these tiny 16x16 latents, and the VAE was only engaged at the very end of the generation loop to decode the predicted latents back into 128x128 high-resolution faces.
+
+
+> This setup was an experimental alternative focused on leveraging pre-trained compression networks to push the generation resolution to 128x128, effectively doubling the image quality without suffering the massive VRAM and training time penalties of pure pixel-space diffusion.
+
+![v7-5_1](v7-5_ldm_epoch60.png)
+![v7-5_2](v7-5_ldm_epoch110.png)
+![v7-5_3](v7-5_ldm_epoch190.png)
 
 ---
