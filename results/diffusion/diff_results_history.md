@@ -65,9 +65,10 @@ Introduced state-of-the-art training optimizations to maximize image quality and
 
 > Resolution was dropped to 32×32 to allow for 500 epochs of training with the heavy Self-Attention blocks. The model was learning fast, but evaluating the outputs revealed a new bottleneck: the model was spending too much capacity trying to learn the complex backgrounds of the Wikipedia dataset rather than the human faces.
 
-![v5_1](v4-2_epoch50.png)
+![v4-2](v4-2_epoch50.png)
 ![v4_1](v4_epoch150.png)
 ![v4_2](v4_epoch200.png)
+![v4_3](v4_epoch350.png)
 
 ---
 
@@ -75,7 +76,7 @@ Introduced state-of-the-art training optimizations to maximize image quality and
 
 **Config:**
 ```
-IMAGE_SIZE = 32 | BATCH_SIZE = 16 (Eff. 64) | TIMESTEPS = 1000 | EPOCHS = 50
+IMAGE_SIZE = 32 | BATCH_SIZE = 16 (Eff. 64) | TIMESTEPS = 1000 | EPOCHS = 250
 ```
 
 Migrated the training environment from local AMD hardware to Google Colab (NVIDIA). Stripped out all AMD spoofing and CPU-offloading guardrails.
@@ -87,6 +88,20 @@ Migrated the training environment from local AMD hardware to Google Colab (NVIDI
 - **Dataloader Tweaks:** Adjusted persistent workers to prevent Colab CPU bottlenecking.
 
 > This setup focused on accepting a newly cleaned dataset (using a face cropper model), which should finally allow the Attention blocks to focus 100% of their parameters on generating coherent facial structures.
+
+### Evaluation Metrics
+
+Name                                 | Score
+------------------------------------ | ---------------
+Generated vs Real Samples Evaluated: | 3500
+Fréchet Inception Distance (FID):    | 212.5914
+Kernel Inception Distance (KID):     | 0.2520 ± 0.0239
+Inception Score (IS):                | 4.3648 ± 0.1600
+Maximum Mean Discrepancy (MMD):      | 0.000571
+Sliced Wasserstein Distance:         | 0.1563
+Precision (Quality/Fidelity):        | 0.6460
+Recall (Diversity/Coverage):         | 0.3231
+LPIPS Diversity Score:               | 0.5858
 
 ![v5_1](v5_epoch240.png)
 ![v5_2](v5_epoch250.png)
@@ -109,6 +124,20 @@ IMAGE_SIZE = 64 | BATCH_SIZE = 64 | TIMESTEPS = 1000 | EPOCHS = 200
 - **Adjusted Learning Rate:** Bumped the learning rate to 1e-4 for better convergence.
 
 > This setup focused on stabilizing the underlying mathematical framework and giving the U-Net enough depth to transition from simply removing localized static to actually learning and generating global facial structures.
+
+### Evaluation Metrics
+
+Name                                 | Score
+------------------------------------ | ---------------
+Generated vs Real Samples Evaluated: | 3500
+Fréchet Inception Distance (FID):    | 45.1770
+Kernel Inception Distance (KID):     | 0.0249 ± 0.0074
+Inception Score (IS):                | 2.6570 ± 0.1285
+Maximum Mean Discrepancy (MMD):      | 0.000572
+Sliced Wasserstein Distance:         | 0.0843
+Precision (Quality/Fidelity):        | 0.8457
+Recall (Diversity/Coverage):         | 0.3711
+LPIPS Diversity Score:               | 0.5362
 
 ![v6_1](v6_epoch200.png)
 ![v6_2](v6_epoch250.png)
@@ -163,6 +192,7 @@ IMAGE_SIZE = 128 | BATCH_SIZE = 64 | TIMESTEPS = 1000 | EPOCHS = 200 | SAMPLE_SI
 
 - **LDM Approach:** Transitioned the architecture from pure Pixel-Space to a Latent Diffusion Model (LDM). The U-Net was trained exclusively on adding and removing noise from these tiny 16x16 latents, and the VAE was only engaged at the very end of the generation loop to decode the predicted latents back into 128x128 high-resolution faces.
 
+- **DDIM Sampling:** Transitioned the generation loop from standard DDPM to Denoising Diffusion Implicit Models (DDIM). This drastically accelerates the evaluation phase, allowing the model to generate the exact same high-quality faces in just 50 steps without requiring any retraining of the underlying U-Net.
 
 > This setup was an experimental alternative focused on leveraging pre-trained compression networks to push the generation resolution to 128x128, effectively doubling the image quality without suffering the massive VRAM and training time penalties of pure pixel-space diffusion.
 
@@ -184,4 +214,7 @@ LPIPS Diversity Score:               | 0.6717
 ![v7-5_2](v7-5_ldm_epoch110.png)
 ![v7-5_3](v7-5_ldm_epoch190.png)
 
+Comparison between DDPM and DDIM image generation. Based on the Version 7 model.
+
+![ddpim_vs_ddpm](ddim_ddpm.png)
 ---
