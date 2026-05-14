@@ -1,13 +1,13 @@
 {
   "recorded_at_utc": "2026-05-13T19:55:31.438527+00:00",
-  "run_index": 6,
-  "run_label": "6th",
+  "run_index": 9,
+  "run_label": "9th",
   "run_notes": "CAM-regularized RegNet_Y_800MF, 224x224, strong_aug, no_drop, lam2.0_ep0-0.",
   "artifacts": {
-    "model": "best_cam_reg_6th.pth",
-    "training_curves": "cam_reg_training_curves_6th.png",
-    "confusion_matrix": "cam_reg_confusion_matrix_6th.png",
-    "metrics": "cam_reg_metrics_6th.json"
+    "model": "best_cam_reg_9th.pth",
+    "training_curves": "cam_reg_training_curves_9th.png",
+    "confusion_matrix": "cam_reg_confusion_matrix_9th.png",
+    "metrics": "cam_reg_metrics_9th.json"
   },
   "config": {
     "img_size": 224,

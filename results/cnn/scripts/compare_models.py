@@ -37,6 +37,21 @@ METRICS_DIR = os.path.join(THIS_DIR, "metrics")
 MODELS_DIR  = os.path.join(THIS_DIR, "models")
 
 
+# ── Manual name overrides ────────────────────────────────────────────────────
+# Keyed by `run` (the short id, e.g. "cam_reg_9th", "cnn_22nd"). Entries here
+# take priority over the auto-generated name from make_name(); every other run
+# still gets the descriptive auto-name. Useful when a metrics JSON has stale or
+# wrong labels and you don't want to touch the file.
+MANUAL_NAMES: dict[str, str] = {
+     "cam_reg_9th": "reg_all_aug2_224_lam2",   # 9th run mislabeled as 6th inside JSON
+}
+
+# Runs to skip entirely from the table (same `run` id as above).
+EXCLUDE_RUNS: set[str] = {
+    # "cnn_7th",
+}
+
+
 # ── 1. Load metrics JSONs ─────────────────────────────────────────────────────
 def _parse_notes(notes: str) -> dict:
     """Pull dropout / bbLR / lambda info out of the run_notes string when
@@ -149,7 +164,9 @@ def load_runs() -> list[dict]:
             "fake_rec":      m.get("fake_recall"),
             "metrics_path":  path,
         }
-        row["name"] = make_name(row)
+        if row["run"] in EXCLUDE_RUNS:
+            continue
+        row["name"] = MANUAL_NAMES.get(row["run"], make_name(row))
         rows.append(row)
     return rows
 
@@ -321,8 +338,13 @@ def apply_sort(rows: list[dict], key: str, direction: str) -> list[dict]:
         return rows
     reverse = direction.lower().startswith("d")
 
+    # Resolve column label (e.g. "blurΔ", "realR") to the underlying row key
+    # (e.g. "blur_drop", "real_rec"). COLUMNS holds (label, width, fmt, key).
+    label_to_key = {label: (rkey or label) for label, _, _, rkey in COLUMNS}
+    resolved = label_to_key.get(key, key)
+
     def sort_value(r):
-        v = r.get(key)
+        v = r.get(resolved)
         if v is None or v == "":
             return float("-inf") if reverse else float("inf")
         try:
