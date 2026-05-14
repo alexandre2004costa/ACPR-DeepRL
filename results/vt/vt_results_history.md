@@ -91,3 +91,32 @@ precision    recall  f1-score   support
 weighted avg       0.90      0.90      0.90      9000
 
 AUC-ROC: 0.9708
+
+## Fifth Try
+To guarantee the model was making decisions based on actual facial geometry rather than background shortcuts, we implemented **Spatial Token Energy Penalization** (the ViT equivalent of CAM Regularization). 
+- **Custom Forward Hook:** We intercepted the 196 spatial tokens from the final encoder layer right before the classification head.
+- **Dynamic Face Masking:** We utilized a YuNet face detector inside a wrapper dataset to dynamically generate 14x14 binary masks during the training loop.
+- **Attention Penalty:** We calculated the L2 Norm (energy) of the spatial tokens and explicitly penalized the loss function if the model's self-attention drifted outside the human face.
+
+This advanced Explainable AI (XAI) technique defied the traditional accuracy-interpretability trade-off. Not only did the **Grad-CAM Face Alignment Score (GCFAS) jump significantly from 22.8% to 29.8%**, but forcing the network to learn deeper, more robust facial features pushed our overall accuracy and AUC to their highest levels yet.
+
+![cm](vt_confusion_matrix_5th.png)
+
+![rc](vt_roc_curve_5th.png)
+
+![tc](vt_training_curves_5th.png)
+
+![am](vt_attention_maps_5th.png)
+
+
+── Test Set Results ──────────────────────────
+              precision    recall  f1-score   support
+
+        Real       0.91      0.91      0.91      4503
+        Fake       0.91      0.91      0.91      4497
+
+    accuracy                           0.91      9000
+   macro avg       0.91      0.91      0.91      9000
+weighted avg       0.91      0.91      0.91      9000
+
+AUC-ROC: 0.9741

@@ -156,3 +156,50 @@ DEFAULT_MODEL_URL = (
 ![output](gan_output_6th.png)
 
 > The hypothesis was that the previous plateau was caused by the GAN wasting capacity on background variation. Cropping to faces only gives the model a more uniform, focused distribution to learn.
+
+
+## Tenth try 
+
+200 epoch train
+N_Critic drop to 1
+![output](epoch_200.png)
+
+    Metric                              Value  Direction
+    -------------------------------------------------------
+    FID                               26.2939  ↓ lower is better
+    MMD                                0.0020  ↓ lower is better
+    Sliced Wasserstein                 0.0376  ↓ lower is better
+    Inception Score                    3.0269  ↑ higher is better
+    Precision                          0.7497  ↑ higher is better
+    Recall                             0.5607  ↑ higher is better
+
+## Eleventh try 
+
+200 epoch train
+Added diff augmentation, DIFFAUG_POLICY = "color,translation,cutout" 
+![output](epoch_200_diff.png)
+
+    Metric                              Value  Direction
+    -------------------------------------------------------
+    FID                               38.5264  ↓ lower is better
+    MMD                                0.0020  ↓ lower is better
+    Sliced Wasserstein                 0.0541  ↓ lower is better
+    Inception Score                    2.8507  ↑ higher is better
+    Precision                          0.6997  ↑ higher is better
+    Recall                             0.3393  ↑ higher is better
+
+## Twelfth try 
+
+500 epoch train
+Added diff augmentation, DIFFAUG_POLICY = "color,translation,cutout".
+Increased image size to 128
+![output](epoch_500.png)
+
+    Metric                              Value  Direction
+    -------------------------------------------------------
+    FID                               30.1700  ↓ lower is better
+    MMD                                0.0020  ↓ lower is better
+    Sliced Wasserstein                 0.0468  ↓ lower is better
+    Inception Score                    3.2510  ↑ higher is better
+    Precision                          0.7170  ↑ higher is better
+    Recall                             0.5180  ↑ higher is better
