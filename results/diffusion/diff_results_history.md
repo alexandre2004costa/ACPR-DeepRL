@@ -119,7 +119,7 @@ IMAGE_SIZE = 64 | BATCH_SIZE = 64 | TIMESTEPS = 1000 | EPOCHS = 200
 
 **Config:**
 ```
-IMAGE_SIZE = 32 | BATCH_SIZE = 64 | TIMESTEPS = 1000 | EPOCHS = 300
+IMAGE_SIZE = 32 | BATCH_SIZE = 64 | TIMESTEPS = 1000 | EPOCHS = 300 | SAMPLE_SIZE = 5000
 ```
 
 - **Smaller image:** Since it's being run locally, the image size had to be scaled back to 32x32. This drastically reduced the VRAM footprint, allowing for much faster iteration times on a personal PC.
@@ -133,6 +133,20 @@ IMAGE_SIZE = 32 | BATCH_SIZE = 64 | TIMESTEPS = 1000 | EPOCHS = 300
 
 > This setup focused on migrating to a local testing environment, trading raw pixel count for a wider, smarter architecture, and introducing learning rate decay to finally cure the "melted" facial features.
 
+### Evaluation Metrics
+
+Name                                 | Score
+------------------------------------ | ---------------
+Generated vs Real Samples Evaluated: | 3500
+Fréchet Inception Distance (FID):    | 42.2079
+Kernel Inception Distance (KID):     | 0.0226 ± 0.0056
+Inception Score (IS):                | 2.8306 ± 0.1004
+Maximum Mean Discrepancy (MMD):      | 0.000575
+Sliced Wasserstein Distance:         | 0.1224
+Precision (Quality/Fidelity):        | 0.9574
+Recall (Diversity/Coverage):         | 0.2746
+LPIPS Diversity Score:               | 0.4728
+
 ![v7_1](v7_epoch200.png)
 ![v7_2](v7_epoch300.png)
 
@@ -142,7 +156,7 @@ IMAGE_SIZE = 32 | BATCH_SIZE = 64 | TIMESTEPS = 1000 | EPOCHS = 300
 
 **Config:**
 ```
-IMAGE_SIZE = 128 | BATCH_SIZE = 64 | TIMESTEPS = 1000 | EPOCHS = 200
+IMAGE_SIZE = 128 | BATCH_SIZE = 64 | TIMESTEPS = 1000 | EPOCHS = 200 | SAMPLE_SIZE = 5000
 ```
 
 - **VAE Model:** Integrated the `tabilityai/sd-vae-ft-ema` pre-trained autoencoder (the engine behind Stable Diffusion 1.5). This model was chosen for its EMA-fine-tuned decoder, which preserves sharp edges and vibrant colors. It acts as a heavy-duty compressor, mathematically squashing the 128x128x3 RGB images down into a highly efficient 16x16x4 latent grid.
@@ -151,6 +165,20 @@ IMAGE_SIZE = 128 | BATCH_SIZE = 64 | TIMESTEPS = 1000 | EPOCHS = 200
 
 
 > This setup was an experimental alternative focused on leveraging pre-trained compression networks to push the generation resolution to 128x128, effectively doubling the image quality without suffering the massive VRAM and training time penalties of pure pixel-space diffusion.
+
+### Evaluation Metrics
+
+Name                                 | Score
+------------------------------------ | ---------------
+Generated vs Real Samples Evaluated: | 3500
+Fréchet Inception Distance (FID):    | 248.8560
+Kernel Inception Distance (KID):     | 0.2488 ± 0.0241
+Inception Score (IS):                | 4.4285 ± 0.1794
+Maximum Mean Discrepancy (MMD):      | 0.000572
+Sliced Wasserstein Distance:         | 0.1986
+Precision (Quality/Fidelity):        | 0.2711
+Recall (Diversity/Coverage):         | 0.0297
+LPIPS Diversity Score:               | 0.6717
 
 ![v7-5_1](v7-5_ldm_epoch60.png)
 ![v7-5_2](v7-5_ldm_epoch110.png)
