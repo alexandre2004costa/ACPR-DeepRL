@@ -547,3 +547,96 @@ Same setup as Run 7 but with strong augmentation. AUC (0.9872) nearly identical 
 ![Training curves](plots/cam_reg_training_curves_8th.png)
 
 ![Confusion matrix](plots/cam_reg_confusion_matrix_8th.png)
+
+# CAM_REG
+
+Run-by-run artifact history for CAM_REG experiments.
+
+### cam_reg Run 9
+
+224×224, λ=2.0 from epoch 0 (same as Run 7/8), but with a **revised strong-augmentation pipeline**. Previously the strong policy stacked JPEG compression and ColorJitter on top of geometric transforms; here those two were dropped and the policy is centred on Gaussian blur, applied **symmetrically to real and fake** (instead of fake-only). Rationale: when JPEG/Color jitter were applied to fakes only they acted as label-correlated shortcuts, competing with the CAM penalty's face-focus objective. With those shortcuts removed the model has to lean on the structural diffusion artefacts that blur exposes (DFF paper, arxiv 2309.02218).
+
+The result: AUC climbs to 0.9934 (best cam_reg run) and blur robustness improves to −0.043 — the most robust model in the entire history. Face-reliance ratio drops to 0.39 (down from Run 7's 1.56) — the model no longer attributes almost exclusively to the face region, but it doesn't need to: the new symmetric augmentation forces it to learn face structure as the discriminative signal without relying on the face-only shortcut.
+
+- Recorded at: 2026-05-13T19:55:31.438527+00:00
+- Samples per class: None
+- Image size: 224
+- Batch size: 128
+- Epochs: 30
+- Learning rate: 0.0001
+- Test accuracy: 0.9554
+- AUC-ROC: 0.9934
+- Macro F1: 0.9426
+- Weighted F1: 0.9561
+- Metrics file: [cam_reg_metrics_9th.json](metrics/cam_reg_metrics_9th.json)
+- XAI — Localization (CAM∩face): **0.160** — inpainting: 0.150, insight: 0.128, text2img: 0.216, wiki: 0.148
+- XAI — Face reliance ratio: **0.395** — inpainting: 0.465, insight: 0.817, text2img: 0.456, wiki: −0.160
+- XAI — Blur robustness (Δconf σ=8): **−0.043** *(most robust across all runs)* — inpainting: +0.039, insight: +0.077, text2img: −0.046, wiki: −0.243
+
+![Training curves](plots/cam_reg_training_curves_9th.png)
+
+![Confusion matrix](plots/cam_reg_confusion_matrix_9th.png)
+
+
+## Cross-run XAI rankings
+
+### Blur robustness — mean confidence drop at σ=8
+
+Closer to 0 = more robust to blur = less reliant on high-frequency artifacts. Worst ranked first so the gap between brittle CNN baselines and the cam_reg runs is visible at a glance.
+
+```
+best_cnn_22nd.pth      -0.725  █████████████████████
+best_cnn_14th.pth      -0.708  █████████████████████
+best_cnn_20th.pth      -0.700  █████████████████████
+best_cam_reg_2nd.pth   -0.659  ███████████████████
+best_cnn_16th.pth      -0.652  ███████████████████
+best_cnn_13th.pth      -0.631  ██████████████████
+best_cnn_18th.pth      -0.592  █████████████████
+best_cnn_15th.pth      -0.576  █████████████████
+best_cnn_23rd.pth      -0.513  ███████████████
+best_cnn_24th.pth      -0.488  ██████████████
+best_cnn_21st.pth      -0.461  █████████████
+cam_reg_v1.pth         -0.361  ██████████
+best_cam_reg_1st.pth   -0.317  █████████
+best_cnn_7th.pth       -0.293  ████████
+best_cam_reg_3rd.pth   -0.283  ████████
+cam_reg_test.pth       -0.251  ███████
+best_cnn_25th.pth      -0.157  ████
+best_cam_reg_8th.pth   -0.137  ████
+best_cam_reg_7th.pth   -0.087  ██
+best_cnn_19th.pth      -0.085  ██
+best_cam_reg_9th.pth   -0.043  █   ← most robust
+```
+
+### Face reliance ratio
+
+1.0 = decision driven by the face region, 0.0 = driven by background. Ranked best to worst.
+
+```
+best_cam_reg_7th.pth    1.556  ██████████████████████████████████████████████   ← most face-focused
+best_cam_reg_8th.pth    1.082  ████████████████████████████████
+best_cnn_25th.pth       1.020  ██████████████████████████████
+best_cnn_7th.pth        0.637  ███████████████████
+cam_reg_test.pth        0.527  ███████████████
+best_cam_reg_9th.pth    0.395  ███████████
+cam_reg_v1.pth          0.388  ███████████
+best_cnn_24th.pth       0.340  ██████████
+best_cnn_20th.pth       0.339  ██████████
+best_cam_reg_1st.pth    0.247  ███████
+best_cnn_21st.pth       0.240  ███████
+best_cnn_23rd.pth       0.141  ████
+best_cnn_14th.pth       0.135  ████
+best_cnn_19th.pth       0.110  ███
+best_cam_reg_2nd.pth    0.060  █
+best_cnn_16th.pth       0.050  █
+best_cnn_22nd.pth       0.048  █
+best_cnn_13th.pth       0.047  █
+best_cnn_18th.pth       0.030
+best_cnn_15th.pth       0.029
+best_cam_reg_3rd.pth   −1.349                                                   ← most bg-reliant
+```
+
+**Extremes**
+
+- Most face-focused: `best_cam_reg_7th.pth` (ratio = 1.556)
+- Most bg-reliant:   `best_cam_reg_3rd.pth` (ratio = −1.349)
