@@ -517,7 +517,7 @@ Upscaled to 224×224 to give the CAM heatmap higher spatial resolution. Reverted
 - Metrics file: [cam_reg_metrics_7th.json](metrics/cam_reg_metrics_7th.json)
 - XAI — Localization (CAM∩face): **0.185** — inpainting: 0.152, insight: 0.143, text2img: 0.259
 - XAI — Face reliance ratio: **2.889** *(best)* — inpainting: 6.547, insight: 4.260, text2img: 0.706, wiki: 0.043
-- XAI — Blur robustness (Δconf σ=8): **−0.075** *(most robust)* — inpainting: −0.042, insight: −0.020, text2img: −0.106, wiki: −0.134
+- XAI — Blur robustness (Δconf σ=8): **−0.075** — inpainting: −0.042, insight: −0.020, text2img: −0.106, wiki: −0.134
 
 ![Training curves](plots/cam_reg_training_curves_7th.png)
 
