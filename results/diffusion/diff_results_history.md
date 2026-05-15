@@ -216,5 +216,5 @@ LPIPS Diversity Score:               | 0.6717
 
 Comparison between DDPM and DDIM image generation. Based on the Version 7 model.
 
-![ddpim_vs_ddpm](ddim_ddpm.png)
+![ddim_vs_ddpm](ddim_ddpm.png)
 ---

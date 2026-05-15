@@ -15,7 +15,7 @@ from tqdm.auto import tqdm
 
 # --- 1. Import from your existing script ---
 # This ensures we use the exact same architecture and transforms
-from diff5 import (
+from diff import (
     HighCapacityUNet, 
     sample, 
     build_real_sample, 
@@ -26,7 +26,7 @@ from diff5 import (
 )
 
 # --- Configuration ---
-MODEL_PATH = "diff_models/diff_v5.pth" # CHANGE THIS to your actual .pth file name
+MODEL_PATH = "diff_models/diff_v7.pth" # CHANGE THIS to your actual .pth file name
 NUM_EVAL_SAMPLES = 3500       # How many images to compare (lower = faster, 10k+ = accurate)
 BATCH_SIZE = 64
 
