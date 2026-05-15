@@ -154,6 +154,7 @@ DEFAULT_MODEL_URL = (
 
 200 epoch train
 N_Critic drop to 1
+
 ![output](epoch_200.png)
 
     Metric                              Value  Direction
@@ -184,7 +185,8 @@ Added diff augmentation, DIFFAUG_POLICY = "color,translation,cutout"
 
 500 epoch train
 Added diff augmentation, DIFFAUG_POLICY = "color,translation,cutout".
-Increased image size to 128
+Increased image size to 128.
+
 ![output](epoch_500.png)
 
     Metric                              Value  Direction
