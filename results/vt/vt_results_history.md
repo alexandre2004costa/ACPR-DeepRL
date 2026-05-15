@@ -2,9 +2,9 @@
 
 ## First try:
 
-![cm](vt_confusion_matrix_1st.png)
+![cm](plots/vt_confusion_matrix_1st.png)
 
-![rc](vt_roc_curve_1st.png)
+![rc](plots/vt_roc_curve_1st.png)
 
 ## Second try:
 
@@ -16,11 +16,11 @@ NUM_EPOCHS = 10
 EARLY_STOP_PATIENCE = 5
 Note: Training curves in evaluation were added.
 
-![cm](vt_confusion_matrix_2nd.png)
+![cm](plots/vt_confusion_matrix_2nd.png)
 
-![rc](vt_roc_curve_2nd.png)
+![rc](plots/vt_roc_curve_2nd.png)
 
-![tc](vt_training_curves_2nd.png)
+![tc](plots/vt_training_curves_2nd.png)
 
 ── Test Set Results ──────────────────────────
               precision    recall  f1-score   support
@@ -44,11 +44,11 @@ WARMUP_EPOCHS = 2
 FINE_TUNE_EPOCHS = 8
 EARLY_STOP_PATIENCE = 5
 
-![cm](vt_confusion_matrix_3rd.png)
+![cm](plots/vt_confusion_matrix_3rd.png)
 
-![rc](vt_roc_curve_3rd.png)
+![rc](plots/vt_roc_curve_3rd.png)
 
-![tc](vt_training_curves_3rd.png)
+![tc](plots/vt_training_curves_3rd.png)
 
 ── Test Set Results ──────────────────────────
               precision    recall  f1-score   support
@@ -70,13 +70,13 @@ Although the two-stage training stabilized the learning process, the accuracy ha
 - Compression Bias Removal: We implemented a custom RandomJPEGCompression transform to ensure the model learns genuine AI generation flaws instead of taking "shortcuts" by detecting dataset compression differences.
 - Loss-Based Early Stopping: Switched our Early Stopping metric from Validation Accuracy to Validation Loss, catching the exact epoch of optimal generalization before overfitting began.
 
-![cm](vt_confusion_matrix_4th.png)
+![cm](plots/vt_confusion_matrix_4th.png)
 
-![rc](vt_roc_curve_4th.png)
+![rc](plots/vt_roc_curve_4th.png)
 
-![tc](vt_training_curves_4th.png)
+![tc](plots/vt_training_curves_4th.png)
 
-![am](vt_attention_maps_4th.png)
+![am](plots/vt_attention_maps_4th.png)
 
 
 ── Test Set Results ──────────────────────────
@@ -100,13 +100,13 @@ To guarantee the model was making decisions based on actual facial geometry rath
 
 This advanced Explainable AI (XAI) technique defied the traditional accuracy-interpretability trade-off. Not only did the **Grad-CAM Face Alignment Score (GCFAS) jump significantly from 22.8% to 29.8%**, but forcing the network to learn deeper, more robust facial features pushed our overall accuracy and AUC to their highest levels yet.
 
-![cm](vt_confusion_matrix_5th.png)
+![cm](plots/vt_confusion_matrix_5th.png)
 
-![rc](vt_roc_curve_5th.png)
+![rc](plots/vt_roc_curve_5th.png)
 
-![tc](vt_training_curves_5th.png)
+![tc](plots/vt_training_curves_5th.png)
 
-![am](vt_attention_maps_5th.png)
+![am](plots/vt_attention_maps_5th.png)
 
 
 ── Test Set Results ──────────────────────────
