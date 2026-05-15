@@ -19,15 +19,7 @@ Basic GAN architecture with saturating loss. The generator was penalized with `l
 
 **Config:** same as above, 5 epochs — no visual results.
 
-Switched to a **non-saturating loss** for the generator:
-
-```python
-# Before (saturating — vanishing gradients early in training)
-loss_G = criterion(D(G(noise)), torch.ones(b,1,1,1).to(DEVICE))
-
-# After (non-saturating — stronger gradients when D is confident)
-loss_G = -torch.mean(torch.log(D(G(noise)) + 1e-8))
-```
+Switched to a **non-saturating loss** for the generator.
 
 This provides a much stronger gradient signal to G when D is winning, preventing early training collapse.
 
@@ -73,7 +65,7 @@ Added several stability techniques:
 
 ![output](gan_output_2nd.png)
 
-> Despite the improvements, 128×128 resolution with a small batch of 32 was making training very slow and unstable. D was still winning too easily.
+> Despite the improvements, 128×128 resolution was making training very slow and unstable. D was still winning too easily.
 
 ---
 
@@ -162,6 +154,7 @@ DEFAULT_MODEL_URL = (
 
 200 epoch train
 N_Critic drop to 1
+
 ![output](epoch_200.png)
 
     Metric                              Value  Direction
@@ -192,7 +185,8 @@ Added diff augmentation, DIFFAUG_POLICY = "color,translation,cutout"
 
 500 epoch train
 Added diff augmentation, DIFFAUG_POLICY = "color,translation,cutout".
-Increased image size to 128
+Increased image size to 128.
+
 ![output](epoch_500.png)
 
     Metric                              Value  Direction
