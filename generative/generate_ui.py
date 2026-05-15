@@ -77,6 +77,34 @@ class Generator(nn.Module):
                 nn.Conv2d(32, 3, 3, 1, 1, bias=False),
                 nn.Tanh(),
             ]
+        elif variant == "small_32":
+            # 1->4->8->16->32, channels 100->256->128->64->3
+            layers = [
+                nn.ConvTranspose2d(LATENT_DIM, 256, 4, 1, 0, bias=False),
+                nn.BatchNorm2d(256), nn.ReLU(True),
+                nn.ConvTranspose2d(256, 128, 4, 2, 1, bias=False),
+                nn.BatchNorm2d(128), nn.ReLU(True),
+                nn.ConvTranspose2d(128, 64, 4, 2, 1, bias=False),
+                nn.BatchNorm2d(64), nn.ReLU(True),
+                nn.ConvTranspose2d(64, 3, 4, 2, 1, bias=False),
+                nn.Tanh(),
+            ]
+        elif variant == "wide_32":
+            # 1->4->8->16->32 with extra refinement convs at 32
+            layers = [
+                nn.ConvTranspose2d(LATENT_DIM, 512, 4, 1, 0, bias=False),
+                nn.BatchNorm2d(512), nn.ReLU(True),
+                nn.ConvTranspose2d(512, 256, 4, 2, 1, bias=False),
+                nn.BatchNorm2d(256), nn.ReLU(True),
+                nn.ConvTranspose2d(256, 128, 4, 2, 1, bias=False),
+                nn.BatchNorm2d(128), nn.ReLU(True),
+                nn.ConvTranspose2d(128, 64, 4, 2, 1, bias=False),
+                nn.BatchNorm2d(64), nn.ReLU(True),
+                nn.Conv2d(64, 64, 3, 1, 1, bias=False),
+                nn.BatchNorm2d(64), nn.ReLU(True),
+                nn.Conv2d(64, 3, 3, 1, 1, bias=False),
+                nn.Tanh(),
+            ]
         else:
             raise ValueError(f"Unknown variant '{variant}'.")
         self.net = nn.Sequential(*layers)
@@ -85,12 +113,20 @@ class Generator(nn.Module):
         return self.net(x)
 
 
+VARIANTS = ("wide", "wide_v1", "small", "wide_32", "small_32")
+
+
 # ── Model helpers ─────────────────────────────────────────────────────────────
 def detect_variant(state_dict: dict) -> str:
-    w15 = state_dict.get("net.15.weight")
-    if w15 is None:
-        return "wide"
-    return "wide" if w15.shape[-1] == 4 else "wide_v1"
+    """Pick the variant whose state-dict shape signature matches exactly."""
+    target = {k: tuple(v.shape) for k, v in state_dict.items()}
+    for variant in VARIANTS:
+        candidate = {k: tuple(v.shape) for k, v in Generator(variant).state_dict().items()}
+        if candidate == target:
+            return variant
+    raise ValueError(
+        "Checkpoint shape signature does not match any known Generator variant."
+    )
 
 
 def load_generator(checkpoint_path: Path, device: torch.device):
