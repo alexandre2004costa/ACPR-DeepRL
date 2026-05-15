@@ -6,6 +6,18 @@
 
 ![rc](plots/vt_roc_curve_1st.png)
 
+── Test Set Results ──────────────────────────
+              precision    recall  f1-score   support
+
+        Real       0.87      0.88      0.88      4565
+        Fake       0.88      0.86      0.87      4435
+
+    accuracy                           0.87      9000
+   macro avg       0.87      0.87      0.87      9000
+weighted avg       0.87      0.87      0.87      9000
+
+AUC-ROC: 0.9500
+
 ## Second try:
 
 BATCH_SIZE = 64
