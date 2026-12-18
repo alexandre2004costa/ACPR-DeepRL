@@ -1,183 +1,180 @@
-# ACPR-DeepRL
+# Deepfake Faces: Detection, Explanation and Generation
 
-Deepfake / AI-generated-face detection — a side-by-side study of classifiers (MLP, CNN, Vision Transformer, CAM-regularised CNN) trained to tell real faces from images produced by three generative pipelines (Stable Diffusion text-to-image, Stable Diffusion inpainting, InsightFace face swap). The project also includes the generative side (a WGAN-GP face generator and a DDPM/diffusion notebook) used both as data sources and as comparison baselines.
+Training networks to spot AI-generated faces, checking whether they really look at the face, and generating new fakes with a GAN and a diffusion model.
 
-The central research question: do these classifiers actually *look at the face* when deciding, or do they latch onto incidental high-frequency / compression artefacts? To answer that, every classifier is paired with three XAI probes (Grad-CAM ∩ face overlap, face-vs-background reliance, Gaussian-blur robustness), and the CAM-regularised CNN adds a spatial penalty that explicitly pushes attribution onto the face region during training.
+<p align="center">
+  <img src="docs/media/hero.gif" alt="Sixteen GAN samples turning from noise into faces over 500 training epochs" width="800"><br>
+  <sub>The 128 px GAN over 500 epochs. Each tile keeps the same input noise throughout.</sub>
+</p>
 
-## Repository layout
+## About
+
+Group project for **Deep and Reinforcement Learning (M.IA003)** in the Master's in Artificial Intelligence at FEUP/FCUP, University of Porto, built by three students between February and May 2026.
+
+The brief asked for a classifier that separates real from fake faces and a model that generates new fakes. We added a third question: **does the classifier look at the face, or does it rely on shortcuts** such as background and high-frequency artefacts?
+
+The data is [DeepFakeFace](https://huggingface.co/datasets/OpenRL/DeepFakeFace): 30,000 real photos from IMDB-WIKI and 90,000 fakes, split evenly between Stable Diffusion text-to-image, Stable Diffusion inpainting and InsightFace face swaps.
+
+## Results
+
+### Detection
+
+<p align="center">
+  <img src="docs/media/diagrams/classifier-results.png" alt="Test AUC: MLP 0.6326, ViT with face penalty 0.9741, CNN with face penalty 0.9934, CNN 0.9995" width="640">
+</p>
+
+The CNN reaches 99.0% accuracy when it has seen all three generators. The CNNs were tested on 18,000 images (one quarter real), the MLP and ViT on 9,000 balanced ones, so small gaps between families should not be over-read.
+
+### Unseen generators
+
+<p align="center">
+  <img src="docs/media/diagrams/unseen-generators.png" alt="CNN test AUC by generators left out of training. It stays above 0.98 except when inpainting and InsightFace are both left out, where it falls to 0.7868" width="640">
+</p>
+
+Leaving out one generator costs little. Trained only on text-to-image fakes, accuracy falls to 55.4% and the model finds just 41% of the fakes. The test set still includes the generators that were seen in training.
+
+### Does it look at the face?
+
+Mostly not. Only 9% of the baseline CNN's Grad-CAM heat falls on the face, and heavy blur removes 0.63 of its confidence on average.
+
+We retrained it with a **face penalty**: the share of heat outside the detected face is added to the loss on fake images.
+
+<p align="center">
+  <img src="docs/media/diagrams/blur-robustness.png" alt="Mean confidence lost under heavy blur: 0.63 without the penalty, then 0.32, 0.28, 0.09 and 0.04 for the face-penalty runs" width="640">
+</p>
+
+| Model | AUC | Heat on the face | Confidence lost to blur |
+|---|---:|---:|---:|
+| CNN, no penalty | **0.9995** | 0.09 | 0.63 |
+| Penalty 0.5, 128 px | 0.9727 | **0.35** | 0.32 |
+| Penalty 2.0, 224 px, blur in training | 0.9934 | 0.16 | **0.04** |
+
+The final model gives up a little AUC for far better blur robustness. Resolution and augmentation also changed between runs, and the last one trained on blurred images, so the gain is not due to the penalty alone.
+
+The ViT got its own version of the penalty. Its heat on the face rose from 0.24 to 0.32, and its AUC from 0.9708 to 0.9741.
+
+### Generation
+
+<p align="center">
+  <img src="docs/media/diagrams/generator-fid.png" alt="FID: GAN 25.9 at 32 px, 26.3 at 64 px and 30.2 at 128 px; diffusion 42.2 at 32 px and 45.2 at 64 px" width="640">
+</p>
+
+Cropping the training photos to the face was a turning point for both models. The two were scored by separate scripts with different sample counts, so read the gap as indicative.
+
+## Gallery
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/screenshots/01-cnn-grad-cam.png" alt="Two photos with saliency and Grad-CAM maps; the heat falls on the background and clothing"><br><sub>Baseline CNN: the heat lands beside the face or on clothing</sub></td>
+    <td width="50%"><img src="docs/media/screenshots/02-vit-attention.png" alt="Three real photos, all classified correctly, with ViT heatmaps"><br><sub>ViT with the face penalty: correct, but still drawn to backgrounds on real photos</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/screenshots/04-gan-faces-128px.png" alt="Sixteen GAN faces at 128 pixels"><br><sub>GAN samples at 128 px, epoch 500</sub></td>
+    <td><img src="docs/media/screenshots/05-diffusion-faces-32px.png" alt="Sixteen diffusion faces at 32 pixels"><br><sub>Diffusion v7 samples at 32 px, epoch 300</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/media/screenshots/03-gan-progress.png" alt="The same four GAN samples at epochs 2, 10, 20, 50, 200 and 500"><br><sub>The same four GAN samples during training</sub></td>
+  </tr>
+</table>
+
+▶ [Latent walk (MP4, 10 s)](docs/media/clips/gan-latent-walk.mp4): GAN faces morphing into one another.
+
+## Tech stack and highlights
+
+**Python, PyTorch, torchvision, OpenCV, Hugging Face Diffusers, scikit-learn, Matplotlib, Tkinter**
+
+- **Differentiable face penalty.** The class activation map comes straight from the final layer's weights and features, so it needs no second backward pass ([`cam_regularizer.py`](classifier/xai/cam_regularizer.py)).
+- **Three explainability probes.** Grad-CAM overlap with the face, confidence after hiding the face or the background, and confidence under increasing blur.
+- **Held-out generator study.** Six runs each leave one or two fake sources out of training.
+- **WGAN-GP, tuned over 12 iterations.** Face cropping, critic schedule, instance noise and differentiable augmentation took FID from 88.0 to 26.3 at 64 px.
+- **Diffusion from scratch.** A U-Net with time embeddings, self-attention and weight averaging, plus a latent-diffusion experiment that did not beat it.
+- **Tracked experiments.** Classifier runs save their plots, and most also save their settings and metrics as JSON.
+
+## Architecture
+
+<p align="center">
+  <img src="docs/media/diagrams/pipeline.png" alt="Detection: dataset, classifiers, explainability probes, face penalty, retrain. Generation: cropped real faces, generators, generated faces, evaluation" width="900">
+</p>
 
 ```
-ACPR-DeepRL/
-├── data/                                   # Image corpora (gitignored, ~tens of GB)
-│   ├── wiki/                                  Real faces (IMDB-Wiki). Subfolders 00–99.
-│   ├── wiki_facezoom/                         Real faces, cropped to face box (for CAM-Reg training).
-│   ├── text2img/                              Stable Diffusion 1.5 text-to-image fakes.
-│   ├── inpainting/                            SD-1.5 inpainted fakes.
-│   └── insight/                               InsightFace face-swap fakes.
-│
-├── classifier/                             # All discriminative models
-│   ├── MLP.ipynb                              Flat-pixel MLP baseline.
-│   ├── CNN.ipynb                              RegNet_Y_800MF transfer-learning CNN.
-│   ├── CNN_CAM_Reg.ipynb                      Same backbone + Grad-CAM spatial penalty (face-focused).
-│   ├── VT.ipynb                               Vision Transformer baseline.
-│   └── xai/
-│       ├── cam_regularizer.py                 Differentiable CAM-into-face ellipse loss (training-time).
-│       ├── face_localization.py               YuNet wrapper used by the probes.
-│       ├── precompute_face_masks.py           One-shot: caches per-image face masks → speeds probes up.
-│       ├── localization_score.py              Probe: Grad-CAM ∩ face overlap → results/cnn/xai/localization.csv
-│       ├── face_mask_test.py                  Probe: drop-confidence when face / bg is zeroed → face_mask.csv
-│       ├── frequency_test.py                  Probe: drop-confidence under Gaussian blur (σ=1..8) → frequency.csv
-│       ├── cnn_ui.py / vt_ui.py               Gradio-style UIs to inspect a single image.
-│       └── vt_localization_score.py           Localization probe wired to ViT attention.
-│
-├── generative/                             # Generative models (data sources + study)
-│   ├── gan.ipynb                              WGAN-GP face generator (128×128).
-│   ├── diffusion.ipynb                        DDPM face generator.
-│   ├── generate_ui.py                         CLI/UI to sample from a checkpoint.
-│   ├── checkpoints/                           Saved generator weights (.pt).
-│   └── outputs/                               Generated samples per run.
-│
-├── results/                                # Every recorded experiment (kept in git)
-│   ├── cnn/
-│   │   ├── metrics/                           One *_metrics_*.json per run (config + scores).
-│   │   ├── models/                            best_<prefix>_<Nth>.pth checkpoints.
-│   │   ├── plots/                             Training curves, confusion matrices, explanations.
-│   │   ├── xai/                               XAI CSV outputs (localization, face_mask, frequency).
-│   │   ├── scripts/
-│   │   │   ├── analyze_metrics.py               Group runs by held-out source, print summary tables.
-│   │   │   ├── compare_models.py                Unified table (metrics + XAI), filter/sort/export.
-│   │   │   └── cleanup_duplicates.py            Detect duplicate configs, keep the highest-AUC run.
-│   │   ├── cnn_results_history.md             Human-readable narrative of every run.
-│   │   └── comparison.md                      Latest auto-generated comparison table.
-│   ├── mlp/, vt/, gan/                       Same shape per model family.
-│
-├── models/                                 # External pre-trained weights (not training output)
-│   └── face_detection_yunet_2023mar.onnx     YuNet face detector (auto-downloaded if missing).
-│
-├── prepare_face_zoom_dataset.py            # Crop every image in a folder to its strongest face box.
-├── result_tracking.py                      # Shared bookkeeping: prepare_results_run / save_run_summary.
-├── utils.py                                # Dataset assembly: build_sample(), source dirs, training loop helpers.
-├── global.env  /  test.env                 # Hyper-param presets (sample count, image size, lr, etc.).
-├── requirements.txt
-└── Project Description.pdf                 # Original assignment brief.
+classifier/               MLP, CNN, face-penalty CNN and ViT notebooks
+classifier/xai/           Face penalty, probes and two desktop inspection apps
+generative/               GAN and diffusion code, GAN sampling app
+generative/checkpoints/   Five trained GAN checkpoints
+generative/outputs/       Sample grids saved during GAN training
+results/                  Logs, metrics, plots and weights by model family
+prepare_face_zoom_dataset.py   Crops photos to the detected face
+utils.py, result_tracking.py   Data loading and experiment bookkeeping
+docs/                     Slides, media and portfolio metadata
 ```
 
-## Setup
+## Build and run
+
+Requires Python 3.10 or newer. The repository is large (about 4 GB with history), so a shallow clone helps:
 
 ```bash
-python -m venv venv
-source venv/bin/activate
+git clone --depth 1 https://github.com/alexandre2004costa/ACPR-DeepRL.git
+cd ACPR-DeepRL
+python3.12 -m venv venv
+source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-GPU is strongly recommended — the CNN/ViT notebooks expect CUDA. The XAI probes and `prepare_face_zoom_dataset.py` will run on CPU but slowly.
+The desktop apps and the CNN probes also need Tk. With Homebrew Python, run `brew install python-tk@3.12`.
 
-## Data preparation
-
-The `data/` folder is gitignored. You need:
-
-1. **Real faces** in `data/wiki/` (IMDB-Wiki dataset, organised in 100 subfolders `00/`–`99/`).
-2. **Fake faces** in `data/text2img/`, `data/inpainting/`, `data/insight/` — each with the same subfolder layout. These are the three generators the classifiers learn to distinguish.
-
-Once the raw folders are in place, two preprocessing steps depend on which model you'll train next:
-
-### A. Standard CNN / MLP / ViT — no preprocessing needed
-`utils.py:build_sample()` walks the four folders, samples up to `CLA_SAMPLES_PER_CLASS` images per class, and produces stratified train/val/test splits. The notebooks call it directly.
-
-### B. CAM-regularised CNN — face-zoom the real-face folder
-
-`CNN_CAM_Reg.ipynb` assumes the face fills (most of) the frame so the fixed centre-ellipse CAM mask is valid. Run the face-zoom script once on the real folder (and any fake folder where faces aren't already centred):
+**Generate faces.** No dataset or GPU needed:
 
 ```bash
-python prepare_face_zoom_dataset.py \
-  --input-dir  data/wiki \
-  --output-dir data/wiki_facezoom
+python generative/generate_ui.py --checkpoint generative/checkpoints/faces_128_500ep.pt
 ```
 
-On first run the script downloads the YuNet detector to `models/face_detection_yunet_2023mar.onnx`. Images without a detectable face are dropped. The notebook then points its real-folder constant at `data/wiki_facezoom/`.
-
-### C. XAI probes — precompute face masks (optional but much faster)
+**Compare the CNN runs** from their saved metrics:
 
 ```bash
+python results/cnn/scripts/analyze_metrics.py
+python results/cnn/scripts/compare_models.py --xai-dir results/cnn/xai --sort auc desc
+```
+
+**Train or run the probes.** Both need the dataset, which is not included. Place it in `data/wiki`, `data/text2img`, `data/inpainting` and `data/insight`. A CUDA GPU is strongly recommended for training.
+
+```bash
+# Detect faces once; used by the face penalty and the masking probe
 python classifier/xai/precompute_face_masks.py
-```
 
-This caches one mask per image so `face_mask_test.py` and `localization_score.py` don't redetect on every run.
+# Crop the real photos, as used to train the GAN
+python prepare_face_zoom_dataset.py --input-dir data/wiki --output-dir data/wiki_facezoom
 
-## Running the models
+# Probe the saved CNN checkpoints
+python classifier/xai/localization_score.py --csv localization.csv
+python classifier/xai/face_mask_test.py --csv face_mask.csv
+python classifier/xai/frequency_test.py --csv frequency.csv
 
-Every classifier notebook uses the same convention: a `RUN_NOTES` cell at the top encodes the config, then `prepare_results_run(...)` from [result_tracking.py](result_tracking.py) auto-assigns an ordinal label (`1st`, `2nd`, …) and writes everything under `results/<family>/`:
-
-- model checkpoint → `results/<family>/models/best_<prefix>_<Nth>.pth`
-- training curves + confusion matrix → `results/<family>/plots/`
-- config + final metrics → `results/<family>/metrics/<prefix>_metrics_<Nth>.json`
-- a new entry appended to `results/<family>/<prefix>_results_history.md`
-
-### MLP baseline
-```bash
-jupyter lab classifier/MLP.ipynb
-```
-Run-all. Outputs to `results/mlp/`.
-
-### CNN (transfer-learned RegNet_Y_800MF)
-```bash
-jupyter lab classifier/CNN.ipynb
-```
-Top of the notebook lets you toggle `STRONG_AUGMENTATION`, the held-out source(s), dropout, and backbone LR factor. Outputs to `results/cnn/`.
-
-### CNN with CAM-regularisation
-```bash
+# Train
+pip install jupyterlab
 jupyter lab classifier/CNN_CAM_Reg.ipynb
 ```
-Needs the `_facezoom` folders (see step B). Adds `λ × L_cam` to the BCE loss; tune `LAMBDA_MAX`, `LAMBDA_START`, `LAMBDA_END` at the top. Outputs to `results/cnn/` under the `cam_reg_` prefix, sharing the same model/plot/metrics folders as the plain CNN.
 
-### Vision Transformer
-```bash
-jupyter lab classifier/VT.ipynb
-```
-Outputs to `results/vt/`.
+Known gaps:
 
-### Generative models
-```bash
-jupyter lab generative/gan.ipynb         # WGAN-GP
-jupyter lab generative/diffusion.ipynb   # DDPM
-python generative/generate_ui.py         # sample from a saved checkpoint
-```
+- The ViT and diffusion weights are not in the repository.
+- The ViT tools also need `grad-cam`.
+- `generative/diff_eval.py` needs `torchmetrics`, `prdc` and `pot`, and imports `diffusion.py` under its old name, `diff`.
 
-## Inspecting and comparing results
+To rebuild the images in this README, run the two scripts in `docs/media/diagrams/src/` (`make_media.py` needs ffmpeg).
 
-After at least one classifier run exists:
+## Team
 
-```bash
-# Grouped tables by held-out source (CNN only)
-python results/cnn/scripts/analyze_metrics.py
+| Member | Main contributions |
+|---|---|
+| **Alexandre Costa** ([@alexandre2004costa](https://github.com/alexandre2004costa)) | CNN classifier, face penalty, explainability probes, GAN |
+| **Afonso Castro** ([@El-Castro](https://github.com/El-Castro)) | Vision Transformer, most of the MLP |
+| **Alexandre Ramos** | Diffusion models |
 
-# Unified table: metrics + XAI scores, sortable / filterable / exportable
-python results/cnn/scripts/compare_models.py --xai-dir results/cnn/xai --sort auc desc
-python results/cnn/scripts/compare_models.py --filter held_out=insight
-python results/cnn/scripts/compare_models.py --markdown results/cnn/comparison.md
+The original team repository is [El-Castro/ACPR-DeepRL](https://github.com/El-Castro/ACPR-DeepRL).
 
-# Find duplicate-config runs and (optionally) delete the worse ones
-python results/cnn/scripts/cleanup_duplicates.py            # dry-run
-python results/cnn/scripts/cleanup_duplicates.py --execute  # actually delete
-```
+## Links
 
-Two override hooks at the top of [compare_models.py](results/cnn/scripts/compare_models.py):
-
-- `MANUAL_NAMES` — re-label specific runs in the table without touching the JSON.
-- `EXCLUDE_RUNS` — hide specific runs from the table / CSV / Markdown entirely.
-
-## Running the XAI probes on a saved checkpoint
-
-```bash
-python classifier/xai/localization_score.py    # CAM ∩ face overlap → localization.csv
-python classifier/xai/face_mask_test.py        # face-off / bg-off Δconf → face_mask.csv
-python classifier/xai/frequency_test.py        # Δconf at σ=1..8 → frequency.csv
-```
-
-All three drop their CSVs into `results/cnn/xai/`, keyed by checkpoint name so `compare_models.py --xai-dir results/cnn/xai` can join them onto the metrics rows.
-
-## Where to look first
-
-- **Narrative of every CNN/cam_reg run** with rationale, metrics, XAI numbers, and training-curve images: [results/cnn/cnn_results_history.md](results/cnn/cnn_results_history.md).
-- **Per-model histories**: `results/<family>/<prefix>_results_history.md`.
+- [Slides (PDF)](docs/slides.pdf)
+- Experiment logs: [CNN](results/cnn/cnn_results_history.md), [ViT](results/vt/vt_results_history.md), [MLP](results/mlp/mlp_results_history.md), [GAN](results/gan/gan_results_history.md), [diffusion](results/diffusion/diff_results_history.md)
+- [Assignment brief (PDF)](Project%20Description.pdf)
+- Dataset paper: [arXiv:2309.02218](https://arxiv.org/abs/2309.02218)
